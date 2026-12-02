@@ -1,0 +1,48 @@
+services:
+  nettopo-maps:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nettopo-maps
+    # Comment out if you run behind a reverse proxy (e.g., Nginx Proxy Manager)
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      # Optional: mount host /etc/hosts as read-only equipment source
+      # - /etc/hosts:/app/data/hosts:ro
+    restart: unless-stopped
+    init: true
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2048M
+          pids: 500
+        reservations:
+          memory: 256M
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    networks:
+      - br-ntm
+      # Uncomment if using an external reverse proxy network (e.g., Nginx Proxy Manager)
+      # - br-npm
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "5"
+
+networks:
+  br-ntm:
+    driver: bridge
+    name: br-ntm
+    driver_opts:
+      com.docker.network.bridge.name: br-ntm
+  # Uncomment if using an external reverse proxy network
+  # br-npm:
+  #   external: true

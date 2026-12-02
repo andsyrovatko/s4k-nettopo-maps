@@ -1,0 +1,8 @@
+{
+    "typescript.tsserver.experimental.enableProjectDiagnostics": true,
+    "css.lint.unknownAtRules": "ignore",
+    "python.terminal.useEnvFile": true,
+    "files.associations": {
+        "bun.lock": "plaintext"
+    }
+}

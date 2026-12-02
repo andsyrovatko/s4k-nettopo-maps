@@ -1,0 +1,8 @@
+# The Dude Map OCR dependencies
+pytesseract>=0.3.10
+pillow>=10.0.0
+requests>=2.31.0
+# Note: On Alpine Linux (Docker), OpenCV and NumPy should be installed via apk:
+#   apk add py3-opencv py3-numpy py3-pillow tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-rus tesseract-ocr-data-ukr
+# On Debian/Ubuntu/Windows, you can install via pip:
+#   pip install opencv-python-headless numpy pytesseract pillow requests

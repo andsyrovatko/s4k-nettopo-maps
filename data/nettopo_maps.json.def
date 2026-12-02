@@ -1,0 +1,186 @@
+{
+  "users": [
+    {
+      "id": "usr_superadmin",
+      "username": "superadmin",
+      "name": "Super Administrator",
+      "role": "SUPER_ADMIN",
+      "groupId": "grp_root",
+      "groupIds": [
+        "grp_root"
+      ],
+      "language": "EN",
+      "theme": "dark",
+      "passwordChangeForbidden": false,
+      "initialPassword": "scrypt$66078524c0ffb838019d6459ed70443d$b5bd35c84f25f3638e668c87c3a736d63ab475b8bc552259fe84aa067b17997a33ad3855ea15acb129d76ee377be1c8762d72138c13ba6174f6b6b0abf63844e"
+    },
+    {
+      "id": "usr_admin",
+      "username": "admin",
+      "name": "System Admin",
+      "role": "ADMIN",
+      "groupId": "grp_root",
+      "groupIds": [
+        "grp_root"
+      ],
+      "language": "EN",
+      "theme": "dark",
+      "passwordChangeForbidden": false,
+      "initialPassword": "6aa348deb03e322d338039e2daf25e830796959f222e5779b26f51ceb30b78cc"
+    },
+    {
+      "id": "usr_maps_admin",
+      "username": "maps_admin",
+      "name": "Maps Administrator",
+      "role": "MAPS_ADMIN",
+      "groupId": "grp_root",
+      "groupIds": [
+        "grp_root"
+      ],
+      "language": "EN",
+      "theme": "dark",
+      "passwordChangeForbidden": false,
+      "initialPassword": "6aa348deb03e322d338039e2daf25e830796959f222e5779b26f51ceb30b78cc"
+    },
+    {
+      "id": "usr_maps_op",
+      "username": "maps_op",
+      "name": "Maps Operator (RO)",
+      "role": "MAPS_OPERATOR",
+      "groupId": "grp_access",
+      "groupIds": [
+        "grp_access"
+      ],
+      "language": "EN",
+      "theme": "light",
+      "passwordChangeForbidden": false,
+      "initialPassword": "6aa348deb03e322d338039e2daf25e830796959f222e5779b26f51ceb30b78cc"
+    }
+  ],
+  "mapCategories": [
+    {
+      "id": "cat_main",
+      "name": "Main Maps",
+      "parentId": null,
+      "description": "Primary network maps (Parent category)",
+      "createdAt": "2026-10-27T00:00:00.000Z"
+    },
+    {
+      "id": "cat_core",
+      "name": "Core & Backbone",
+      "parentId": "cat_main",
+      "description": "Backbone network maps (Child category)",
+      "createdAt": "2026-10-27T00:00:00.000Z"
+    },
+    {
+      "id": "cat_access",
+      "name": "Access Networks",
+      "parentId": "cat_main",
+      "description": "Access points and switch maps (Child category)",
+      "createdAt": "2026-10-27T00:00:00.000Z"
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp_root",
+      "name": "Global Network",
+      "parentId": null,
+      "role": "SUPER_ADMIN",
+      "categoryPermissions": {
+        "cat_main": "RW"
+      },
+      "description": "Core network infrastructure (Inherits RW permissions for child categories)",
+      "createdAt": "2026-10-27T00:00:00.000Z"
+    },
+    {
+      "id": "grp_access",
+      "name": "Access Segment",
+      "parentId": "grp_root",
+      "role": "ADMIN",
+      "categoryPermissions": {
+        "cat_access": "RW"
+      },
+      "description": "Access network segment",
+      "createdAt": "2026-10-27T00:00:00.000Z"
+    }
+  ],
+  "devices": [
+    {
+      "id": "dev_seed_core",
+      "name": "core-switch-01",
+      "ip": "10.0.0.1",
+      "type": "switch",
+      "shape": "rectangle",
+      "groupId": "grp_root",
+      "pingEnabled": true,
+      "status": "up",
+      "lastPingMs": 1,
+      "lastSeen": "2026-10-27T00:00:00.000Z",
+      "source": "manual",
+      "notes": "Primary core backbone switch"
+    }
+  ],
+  "maps": [
+    {
+      "id": "map_seed",
+      "name": "Main Backbone",
+      "slug": "main-backbone",
+      "categoryId": "cat_core",
+      "groupId": "grp_root",
+      "bgType": "color",
+      "bgColor": "#18181b",
+      "nodes": [
+        {
+          "id": "node_seed_core",
+          "mapId": "map_seed",
+          "deviceId": "dev_seed_core",
+          "label": "core-switch-01",
+          "x": 400,
+          "y": 200,
+          "shape": "rectangle",
+          "type": "switch",
+          "customColor": "#22c55e"
+        }
+      ],
+      "links": [],
+      "notes": [
+        {
+          "id": "note_seed_welcome",
+          "mapId": "map_seed",
+          "text": "Welcome to NetTopo Maps! Edit this map or import your network topologies.",
+          "x": 200,
+          "y": 80,
+          "width": 460,
+          "height": 45,
+          "bgColor": "#3b82f6",
+          "textColor": "#ffffff",
+          "fontSize": 15
+        }
+      ],
+      "createdAt": "2026-10-27T00:00:00.000Z",
+      "updatedAt": "2026-10-27T00:00:00.000Z"
+    }
+  ],
+  "settings": {
+    "themeStorageMode": "user",
+    "forbidUserPasswordChangeDefault": false,
+    "appName": "NetTopo Maps",
+    "version": "v0.18.0-beta",
+    "pingSettings": {
+      "intervalSec": 30,
+      "timeoutMs": 1500,
+      "concurrency": 20
+    },
+    "syncSettings": {
+      "syncSource": "file",
+      "localFilePath": "data/hosts",
+      "protocol": "nc",
+      "host": "",
+      "port": 1234,
+      "cronIntervalMinutes": 15,
+      "autoSyncEnabled": true,
+      "lastSyncStatus": "idle"
+    }
+  },
+  "logs": []
+}

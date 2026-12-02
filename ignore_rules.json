@@ -1,0 +1,32 @@
+{
+  "ignore_host_prefixes": [
+    "zabbix",
+    "zabbix-server",
+    "ELS",
+    "ILS",
+    "EVLS",
+    "IVLS",
+    "VLS",
+    "PVE",
+    "PBS",
+    "PVM",
+    "EGSR",
+    "ESR",
+    "RCS",
+    "ICS",
+    "TC",
+    "eWEB",
+    "iWEB",
+    "OLD"
+  ],
+  "ignore_interfaces": [
+    "dummy",
+    "lo",
+    "docker",
+    "veth",
+    "tap",
+    "vlan",
+    "vlanif",
+    "System"
+  ]
+}

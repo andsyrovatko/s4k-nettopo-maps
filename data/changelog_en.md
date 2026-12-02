@@ -1,0 +1,157 @@
+# NetTopo Maps — Changelog
+
+## v0.18.0-beta — 2026-12-01
+
+### Automated WAL-Safe SQLite Backups, One-Click Download & Safe GUI Restore
+- [NEW] **Backup & Restore Service (`services/backupService.ts`, `services/db.ts`)**: Added non-blocking, WAL-safe SQLite online backups via `better-sqlite3`'s native `db.backup()` writing `.tmp` files to `data/backups/` before atomic rename, configurable automatic scheduler (`BACKUP_ENABLED`, `BACKUP_INTERVAL_HOURS`, `BACKUP_RETENTION_COUNT` in `.env` with GUI overrides in SQLite `settings`), and post-success retention rotation for regular `nettopo_*.db` snapshots.
+- [NEW] **Safe Validated Database Restore & HTTP 503 Guard (`services/db.ts`, `services/backupService.ts`, `server.ts`)**: Added `getDb()`, `closeDb()`, `reopenDb()`, and `isDatabaseRestoring()` guard middleware (returning HTTP `503 ERR_DB_RESTORING` to incoming write requests during swap). Every restore validates SQLite magic header, `PRAGMA integrity_check`, and core tables (`maps`, `devices`, `users`) before touching the live database, automatically creates a `pre_restore_*.db` safety snapshot, performs an atomic WAL-safe file swap, and reloads in-memory state, sessions, IP lists, and scheduler timers.
+- [NEW] **SuperAdmin Backup API & Settings GUI (`server.ts`, `DatabaseBackupSection.tsx`, `SettingsModal.tsx`, `src/locales/*`)**: Added `SUPER_ADMIN`-only REST endpoints (`GET /api/admin/backups`, `PUT /api/admin/backups/config`, `POST /api/admin/backups/now`, `GET/DELETE /api/admin/backups/:filename`, `POST /api/admin/backups/restore/upload`, `POST /api/admin/backups/restore/:filename` with path-traversal protection and `DEMO_MODE` blocks), a **Database Backups & Restore** section in Settings with **Backup Now**, **Backup & Download**, file upload/server restore confirmations, and full translations across `EN`, `UA`, `RU`, `PL`, `ES`, and `DE`.
+
+## v0.17.0-beta — 2026-12-01
+
+### SQLite Persistent Storage Engine (`better-sqlite3`) & Atomic JSON Migration
+- [NEW] **SQLite Storage Layer (`services/db.ts`)**: Replaced flat JSON persistence with `better-sqlite3` (`data/nettopo.db`) configured with `WAL` journal mode, `synchronous = NORMAL`, and `foreign_keys = ON`. Dedicated tables now store `users`, `groups`, `categories`, `maps` (preserving optimistic locking `revision`), `devices`, `settings`, `sessions`, `ip_whitelist`, `ip_blacklist`, `ping_logs`, and `audit_logs` with timestamp indexes and synchronous transactional updates.
+- [NEW] **Automatic One-Time JSON Migrator (`services/migrateFromJson.ts`)**: On first startup when `data/nettopo.db` is empty (excluding `DEMO_MODE`), automatically discovers `data/nettopo_maps.json` or `data/nettopo_maps.json.def`, plus `data/maps/**/*.json`, `sessions.json`, `ip_whitelist.json`, `ip_blacklist.json`, and `ping-logs.json`, imports everything inside a single atomic SQLite transaction, and safely preserves migrated legacy JSON files as `*.migrated.bak`.
+- [IMPROVEMENT] **In-Memory Demo Isolation & SQL Log Pruning (`server.ts`, `build_index.py`, `services/dude_ocr_service.py`)**: `DEMO_MODE=true` now uses an isolated `:memory:` SQLite instance without touching disk, periodic TTL/cap cleanup for `ping_logs` and `audit_logs` runs via indexed SQL `DELETE` statements, and Python helpers read device catalogs directly from `data/nettopo.db` (with JSON fallback).
+
+## v0.16.6-beta — 2026-12-01
+
+### White-Label Customer Subcategories, Sidebar Map Sorting & Category Ordering
+- [IMPROVEMENT] **White-Label Customer Subcategory Keys (`types.ts`, `server.ts`, `categorization.ts`, `CustomerModal.tsx`, `i18n.ts`)**: Replaced legacy provider-specific customer subcategory keys (`homenet_hi`, `studnet_sti`, `leased_line_ll`, `radio_line_rc`) with neutral keys (`residential`, `campus`, `leased_line`, `wireless`) and updated dropdowns, device categorization filters, and localized labels.
+- [NEW] **Sidebar Map Sorting Toggle (`Sidebar.tsx`, `i18n.ts`)**: Added a persistent per-user sorting control on the **Maps** tab (**By Name** / **By Date**) that sorts maps strictly within each category and subcategory while keeping category order untouched.
+- [NEW] **Custom Category Ordering (`CategoriesManagementModal.tsx`, `categorySort.ts`, `server.ts`)**: Added drag-and-drop handles and Up/Down reorder buttons in **Map Categories** for `ADMIN`/`SUPER_ADMIN`, persisted via the category `order` field and `PUT /api/map-categories/reorder`, and applied to the Sidebar tree with alphabetical fallback.
+
+## v0.16.5-beta — 2026-11-27
+
+### Per-Node UPS Charger Customization
+- [NEW] **Per-Node Charger Override (`types.ts`, `NodeEditModal.tsx`, `i18n.ts`)**: Added optional `upsChargerOverride?: string` to `MapNode` (stored only inside `data/maps/*.json` without mutating the global UPS device template). Editing a device-linked UPS node in `NodeEditModal` now displays a localized **"Charger (for this location)"** section with quick-select preset chips (`Default`, `2A`, `3A`, `4A`, `5A`, `2×5A`, `4A + 3A`, `4A + 5A`, `None`) and a free-text input for custom charger setups.
+- [NEW] **Active Charger Display on Map Card & Popover (`TopologyNode.tsx`, `NetworkMapCanvas.tsx`, `upsTelemetry.ts`)**: Added `resolveEffectiveUpsCharger` and `parseChargerString` to resolve the effective charger configuration (per-node override or global device default), rendering it as a compact badge on the UPS card when configured and in the UPS telemetry popover (including parsed wattage and estimated charge time).
+
+## v0.16.4-beta — 2026-11-27
+
+### Log Tabs Discovery, Localized Tab Labels & Modal Header Fix
+- [FIX] **Predictable `.log` Discovery (`server.ts`)**: Updated `GET /api/logs/files` to always return all canonical log files (`action.log`, `audit.log`, `ping.log`, `sync.log`, `ip.log`, `auth.log`) in canonical order even before a file has entries on disk, followed alphabetically by any custom `*.log` files in `/logs`.
+- [FIX] **Guaranteed Non-Empty Localized Log Tab Labels & Modal Header (`LogsModal.tsx` & `i18n.ts`)**: Added `actionLogs`, `auditLogs`, `syncLogs`, `authLogs`, updated `pingLogs` / `ipLogs`, and added `logsSubtitle` across `UA`, `EN`, and `RU` translations with non-empty fallbacks (and `<name>.log` fallback for custom logs) so tab buttons never render blank and the modal title and subtitle match the active language.
+
+## v0.16.3-beta — 2026-11-27
+
+### Dynamic Logs Discovery, 6-Month Log Retention & Persistent Idle-Based Sessions
+- [NEW] **Dynamic Log File Discovery & Instant Tab Switching (`LogsModal` & `server.ts`)**: Added `GET /api/logs/files` and `GET /api/logs/:filename` to dynamically discover and parse all `*.log` files in `/logs` (including `action.log`, `ping.log`, `sync.log`, `audit.log`, `auth.log`, `ip.log`, and any custom `.log` files). Log tabs render in a single horizontally scrollable row with per-tab entry caching for instant switching and windowed DOM pagination (`250` rows + `"Load older entries"`).
+- [NEW] **Configurable 6-Month Log Retention (`logRetentionMonths`)**: Replaced the fixed day presets in `SettingsModal` with a configurable `1–60` months setting (default `6` months). `pruneLogs()` now runs on server startup and every 24 hours, atomically pruning old entries across all `*.log` files in `/logs` as well as `ping-logs.json` and `db.logs`.
+- [NEW] **Persistent Sessions & Idle-Based Expiration (`data/sessions.json`)**: Active user sessions are now persisted atomically to `data/sessions.json` and restored on server startup so container restarts no longer log users out. Session lifetime is evaluated against `lastActivityAt` (inactivity timeout), and silent background polling requests (`X-Background-Poll: 1`) no longer reset the idle timer.
+
+## v0.16.2-beta — 2026-11-27
+
+### Optimistic Concurrency (`409 Conflict`), 3-Way Delta Merge & Unified Save Pipeline
+- [NEW] **Optimistic Concurrency & 3-Way Map Merge (`revision` / `baseRevision`)**: Added a monotonically increasing `revision` field to every map (`NetworkMap`), enforced `baseRevision` checks in `PUT /api/maps/:id` (returning `409 ERR_MAP_REVISION_CONFLICT` with `latestMap` instead of blindly overwriting concurrent edits), and added `mergeMapConflict` (`src/utils/mapMerge.ts`) to automatically merge local additions/edits/deletions onto `latestMap` and retry once.
+- [NEW] **Unified Save Pipeline, Retry Toast & Audit Logging**: Routed every map mutation in `NetworkMapCanvas` through `persistMapToServer` with a visible `"Save failed — retrying..."` / error banner on transient failures, and logged every map save (`mapId`, `username`, `revision`, `nodesCount`, `linksCount`) to `logs/audit.log` alongside atomic `.tmp` + `fsync` + `renameSync` writes.
+
+## v0.16.1-beta — 2026-11-27
+
+### Canvas Drag Precision, Atomic Batch Add & Polling Race Fixes
+- [FIX] **Exact Node Drag Placement Without Neighbor Repulsion**: Fixed double-fired `mouseup` commit in `NetworkMapCanvas` (which could revert `draggedNodeId` to stale coordinates) and removed the dynamic note collision-repulsion pass so manually dragged nodes stay at the exact release coordinates without pushing neighbors.
+- [FIX] **Background Map Polling Race Condition**: Fixed `AuthContext.updateLocalMap` accidentally triggering a `GET /api/maps/:id` race on local edits, and guarded the 5-second background sync with `isDraggingRef`, `inFlightSavesRef`, `pollStartedAt`, a 4-second `lastLocalMutationAt` window, and atomic `persistMapToServer` `updatedAt` synchronization.
+- [FIX] **Atomic Batch `"Add All to Map"` Grid Placement**: Wired an explicit `onBatchAddDevices` prop from `Sidebar` through `App` into `NetworkMapCanvas` with `mapRef.current`, unique node IDs, and clamped grid-origin coordinates (`col = i % 3`, `row = Math.floor(i / 3)`, `260px × 95px` spacing) so batch-added hosts never stack on top of each other.
+- [FIX] **Centered Sidebar Drag-and-Drop Coordinates**: Updated `handleCanvasDrop` to compute exact world coordinates `(e.clientX - rect.left) / zoom - pan.x` and center the dropped node card (`- nw / 2`, `- nh / 2`) immediately without waiting for background polling.
+
+## v0.16.0-beta — 2026-11-27
+
+### Canvas UX, Live Multi-User Sync, Zoom Accuracy & White-Labeling
+- [FIX] **Portaled `+ Add Element` Dropdown & 14" Laptop Responsiveness**: Moved the `+ Add Element` dropdown to a `createPortal(..., document.body)` overlay with fixed viewport coordinates so it is never clipped by toolbar overflow, and tuned `Header` and `NetworkMapCanvas` toolbar padding, gaps, and responsive labels so all controls fit cleanly on `1280px–1440px` laptop viewports without horizontal scrollbars.
+- [FIX] **Single-Source-of-Truth Device Status & Anti-Cache Headers**: Stripped stale node status snapshots on `server.ts`, resolved `unknown` vs. `down` states strictly from global `devices`, added `Cache-Control: no-store` headers across `/api/*` endpoints with `etag` disabled, and added `cache: 'no-store'` + `visibilitychange` / `focus` device polling.
+- [FIX] **Cursor-Centered Mouse-Wheel Zoom & Cross-Browser Normalization**: Rewrote `handleZoomChange` and `handleWheel` with `zoomRef`/`panRef`, sub-pixel `clampPan` precision, and `e.deltaMode` normalization (Firefox line-mode vs. Chrome/Edge pixel-mode) so zooming stays strictly pinned under the cursor across all browsers.
+- [NEW] **Live Map Sync Without `F5`**: Added `GET /api/maps/:id` on `server.ts`, fresh map fetching when switching maps, and lightweight 5-second + tab-focus map revision syncing (`updatedAt`/element counts) in `NetworkMapCanvas` so concurrent edits and deletions appear automatically.
+- [NEW] **Environment-Driven White-Labeling & Cleanup**: Added `.env` branding variables (`APP_NAME`, `APP_SHORT_NAME`, `APP_SUBTITLE`, `ALERT_PREFIX`), exposed `GET /api/branding`, wired `Header`, `LoginPage`, `WhatsNewModal`, `ReadmeModal`, and `document.title` to configured branding, and sanitized remaining hardcoded ISP/infrastructure placeholders across code, templates, and docs.
+
+## v0.15.1-beta — 2026-11-26
+
+### Mobile Portrait & Landscape Layout Fixes
+- [FIX] **Mobile Portrait & Landscape Sidebar Overlay Drawer**: Added `useIsMobile` detection (`width < 768px` or `height <= 500px` with `pointer: coarse`) so phones in both portrait and landscape always render `Sidebar` as a fixed overlay drawer (`w-[84vw] max-w-[340px]` in portrait, `w-[320px]` in landscape) with a tap-to-close backdrop (`bg-black/50`) and completely disabled/hidden drag-resize handle.
+- [FIX] **Viewport Height Lock & Orientation Scroll Reset**: Replaced `h-screen` with `h-[100dvh] max-h-[100dvh]` in `App.tsx`, made `Header` `sticky top-0 z-30`, added `orientationchange` / `resize` scroll resets (`window.scrollTo(0, 0)`), and enforced `overflow-x: hidden` on `html, body, #root` to prevent header shifting or horizontal overflow strips after rotating the device.
+- [FIX] **README Cross-Links**: Fixed command reference links in `README.md`, `README_UK.md`, and `README_RU.md` to point to `_commands.md`.
+
+## v0.15.0-beta — 2026-11-26
+
+### Safe Batch Device Placement & Map Elements Toolbar Clarity
+- [NEW] **Multi-Device Selection & Batch Add (`Add device to map` Modal)**: Added `"On map"` badges to devices already placed on the active map (automatically skipped by batch actions), per-row checkboxes (capped at 50) with an **`Add Selected (N)`** action, and Smart Grid Placement (3-column layout, `260px × 95px` spacing) centered in the current viewport.
+- [NEW] **Guarded Filtered Batch Add (Modal & `Devices` Sidebar)**: Added **`Add All Filtered (N)`** / **`+ Add all to map (N)`** and per-category **`Add All (N)`** / **`+ Add all`** actions that appear **only** when the search query has `>= 2` characters and matches `1–50` unplaced devices (`MAX_BATCH_ADD = 50`). Queries matching `> 50` devices display a narrow-search hint instead, and adding `> 15` devices prompts for confirmation.
+- [IMPROVEMENT] **Localized `Map Elements:` Toolbar Label**: Renamed `"Elements:"` before the `Auto / Light / Dark` segmented control on the canvas toolbar to localized **`Map Elements:`** / **`Елементи карти:`** / **`Элементы карты:`** with an explicit tooltip clarifying that the theme applies only to nodes and badges on the current map.
+
+## v0.14.9-beta — 2026-11-25
+
+### Authentication Security, Brute-Force Protection & Login Feedback
+- [SECURITY] **Separated User Lockout vs. Unknown-Login IP Ban**: Wrong-password attempts for existing accounts now increment only that user's `failedLoginAttempts` counter and lock only the user account (`blockType: 'user'`), without incrementing the IP's unknown-login counter or banning the IP. Non-existent username attempts are tracked per IP (`ipFailedAttempts`) and trigger an IP ban (`blockType: 'ip'`) when the threshold is reached.
+- [FIX] **Eliminated Duplicate Telegram Alerts**: Removed duplicate notification dispatch so each failed login attempt sends exactly one Telegram alert (`Attempt: X/Y`), and reaching the limit sends a single `User Blocked!` or `IP Address Blocked!` alert.
+- [NEW] **Configurable Attempt Reset Window (`attemptResetMinutes`)**: Added a `Reset failed attempts counter after (minutes)` security setting (`1–1440`, default `15`) in `SettingsModal` and `server.ts` that automatically resets both user and per-IP failed attempt counters after inactivity, and resets user counters immediately upon successful login.
+- [IMPROVEMENT] **Remaining Attempts & Lockout Feedback on Login Page**: `/api/auth/login` now returns `remainingAttempts`, `attemptsUsed`, `maxAttempts`, `blocked`, `blockType`, and `remainingMinutes`, displayed directly in the localized error banner on `LoginPage` (`EN`/`UK`/`RU`).
+
+## v0.14.8-beta — 2026-11-20
+
+### Map Canvas Catalog Pickers, Hint Bar & README Viewer
+- [NEW] **`+ Add Element -> Add Customer` Picker**: Added `Add Customer` right before `Add Link` in the `+ Add Element` menu, opening a searchable catalog modal listing global `Customers` devices with subcategory badges (`Homenet (HI)`, `Studnet (STI)`, `Leased Line (LL)`, `Radio Line (RC)`, `Other`).
+- [IMPROVEMENT] **Unified `Add GPON / Passive Optic` with Global Catalog**: Changed `+ Add Element -> Add GPON / Passive Optic` to open a searchable catalog picker referencing global `GPON / Passive Optic` devices (instead of creating detached map-only nodes), while preserving `Add Link` directly after `Add Customer`.
+- [IMPROVEMENT] **Redesigned Canvas Info Bar**: Updated the bottom-left floating hint card with a `Drag & Drop` Devices tip and `<kbd>` shortcut chips (`Ctrl + Click`, `F`, `Shift + F`, `Shift + +/-`).
+- [NEW] **Interactive `README.md` Documentation Modal**: Added `GET /api/readme` in `server.ts` and made the `TM` header logo clickable to open `ReadmeModal` with rendered Markdown, language jump buttons, and light/dark theme support.
+
+## v0.14.7-beta — 2026-11-20
+
+### Map Canvas Edit Mode
+- [IMPROVEMENT] **Per-User Persistent Edit Mode (`Editing: Off` / `Editing: On`)**: Refactored the `Locked` / `Unlocked` toolbar button in `NetworkMapCanvas` into a clear **Edit Mode** toggle (`Lock` + `Editing: Off` when locked; `Pencil` + `Editing: On` with an amber active highlight when unlocked), with descriptive tooltips and automatic hiding for Read-Only (`RO`) users.
+- [IMPROVEMENT] **Default Locked & Isolated `localStorage` Persistence**: Canvas editing now defaults to disabled (`Editing: Off`) for every user and persists strictly per user in `localStorage` (`nettopo_maps_edit_mode_${user.id}`), surviving `F5` reloads and map switches without affecting or broadcasting lock state to other connected users.
+
+## v0.14.6-beta — 2026-11-20
+
+### Map Canvas & Edit Modals UX
+- [NEW] **Per-User, Per-Map Canvas Elements Theme (`Auto` / `Light` / `Dark`)**: Replaced the single-direction `Force Light Elements on Map Canvas` checkbox in `BackgroundModal` with a 3-state segmented control (`Auto` | `Light` | `Dark`) in the top-left map canvas toolbar, available to all roles (`RW` and `RO`) and persisted in `localStorage` per user and map (with fallback to legacy `bgForceLightElements`).
+- [IMPROVEMENT] **Selectable & Copyable Modal Labels**: Removed `select-none` from labels, descriptions, and modal wrappers across edit modals (`BackgroundModal`, `NoteModal`, `ZoneModal`, `NodeEditModal`, `CustomerModal`, `UserModal`, `DownloadMapModal`, `PonOpticModal`) and applied `select-text` so text can be highlighted and copied with the mouse.
+
+### Access Management (`USERS` List)
+- [IMPROVEMENT] **Hierarchical Role Sorting & Tier Dividers**: Sorted users in `AccessManagementModal` strictly by privilege tier (`isRoot` pinned first, then `SUPER_ADMIN` through `NO_ACCESS`) and alphabetically by `username` within each tier, separated by compact tier header dividers with user counts and colored left row borders.
+- [NEW] **Semantic Role & Group Badges**: Added color-coded role pills (including `ROOT`) and displayed each user's directly assigned group pills with a `+N inherited` indicator under their name.
+
+## v0.14.5-beta — 2026-11-20
+
+### Map Background Floor / Tile Repeater
+- [NEW] **Configurable Grid Layout & Bottom-Row Alignment**: Added `Duplicate / Grid Layout` controls to `BackgroundModal` (`Copies to the Right` `0–10`, `Horizontal Gap`, `Rows Down` `0–5`, `Vertical Gap`, `Bottom Row Images Count`, `Left` / `Center` / `Right` / `Custom` alignment, and `X Offset`) with live mini-preview, composite canvas rendering, and PNG/JPG/PDF export support.
+- [NEW] **Auto Corner-Color Backdrop Fill**: Automatically samples corner pixels of uploaded background images on an off-screen canvas to fill grid gaps and partial bottom-row empty space seamlessly, with a `Custom Color` picker override.
+
+### GPON / Passive Optic & Customer Subcategories
+- [NEW] **`GPON / Passive Optic` Category & Nodes**: Added a dedicated passive optical category directly below `UPS` in `Devices` and `+ Add Element`, supporting `Splitter` (`1:2`–`1:64`), `PON-BOX`, and `FOB` compact boxes with permanent `disablePing: true` and no false alarms.
+- [NEW] **Directional `IN` / `OUT` Port Anchors (`PonOpticModal`)**: Added mutually exclusive 4-side `IN` and `OUT` anchor selectors (`Top`, `Bottom`, `Left`, `Right`) validated on both frontend and backend (`ERR_PON_SAME_SIDES`), routing incoming links strictly to `IN` and outgoing links strictly to `OUT`.
+- [NEW] **`Customers` Subcategories & Manual Override**: Subdivided `Customers` in `Devices` into collapsible `Homenet (HI)`, `Studnet (STI)`, `Leased Line (LL)`, `Radio Line (RC)`, and fallback `Other` subcategories with automatic tag classification, persistent collapse states, and a `Customer Subcategory` manual override selector in `CustomerModal` preserved across sync.
+
+### Per-Category RBAC, Sidebar Hierarchy & State Persistence
+- [SECURITY] **Strict Per-Category RBAC (`RW` vs `RO`)**: Eliminated global `GROUP_MANAGER` write-access shortcuts so users with `RW` in one group and `RO` in a child group receive `RW` strictly on manager-assigned categories and `RO` strictly on viewer-assigned categories, enforced across API (`403 ERR_FORBIDDEN_MAP_WRITE`), `Sidebar`, `MapModal`, `NetworkMapCanvas` read-only mode, and scoped `GROUP_MANAGER` user management.
+- [NEW] **Effective Category Access Preview**: Added a read-only `Effective Category Access` summary in `UserModal` displaying resolved `RW` (green) and `RO` (blue) category badges with source group attribution.
+- [IMPROVEMENT] **Sidebar Tree Hierarchy & `F5` Persistence**: Separated Root Categories, Subcategories (`10px` indent + `2px` accent guide), and Maps (`10px` indent + thin tree line) visually, and persisted the active sidebar tab (`Maps` / `Devices`) and sidebar open/collapsed state per user in `localStorage`.
+
+## v0.13.3-beta — 2026-11-19
+
+### Topology Canvas, Zones & Host Shapes
+- [NEW] **Lockable Zone / Frame Elements**: Added `Add Zone / Frame` under `+ Add Element` to outline and group clusters of hosts, buildings, or racks with customizable colors, dashed/solid borders, multiline titles, resize handles, and a lock/unlock toggle.
+- [NEW] **`Cloud X3` Shape & Reordered Shape Grid**: Added the extra-large `Cloud X3` host shape with contour-accurate cable/badge anchoring and reordered the Host Parameters Shape grid (`Rectangle`, `Oval`, `Rhombus` / `Cloud`, `Cloud X2`, `Cloud X3` / `Trapezoid`, `Parallelogram`, `Hexagon`).
+- [IMPROVEMENT] **Unmanaged Switches Ping Lock**: Enforced `disablePing: true` by default and hid the `"Disable ping on this map"` toggle in Host Parameters for devices in `"Unmanaged Switches"` (and devices without an IP).
+
+### Sidebar Persistence, RBAC & Category Inheritance
+- [NEW] **Persistent Sidebar Collapse State**: Saved `Maps` and `Devices` category collapse/expand states per user in `localStorage` so sidebar tree states persist across page reloads (`F5`) and sessions.
+- [NEW] **Visual Group Inheritance in Child Categories**: In `MapCategoryModal`, groups inherited from ancestor categories now appear checked and locked with a localized `from <ParentCategory>` pill badge, while category-specific groups remain editable.
+- [FIX] **Writable Category Filtering & Localized Move Errors**: Filtered Map Category selectors in Create/Edit Map modals to `RW`-accessible categories for non-admin users and localized map move errors.
+
+## v0.13.1-beta — 2026-11-19
+
+### Topology Canvas, Link Bridges & Smart Badges
+- [NEW] **Crossing Link Jump Bridges**: Non-connected intersecting cables now render crisp semicircular bridge jump arcs (`6px`–`9px`) with theme-adaptive under-bridge separation halos, while connected node/waypoint junctions render flush.
+- [NEW] **Strict Badge Layering & Collision-Free Placement**: Moved Link Port/Media Badges into a dedicated top overlay above links and resting nodes, with automatic `t`-sliding along each link's visible segment to avoid overlapping nodes, waypoints, and neighboring badges.
+- [NEW] **Adaptive Compact Pill Badges**: Tight links automatically collapse into sleek status-bordered **Compact Pills** (e.g. `5 ↔ 25F` or `1G`) that expand into full detail cards on hover.
+- [NEW] **Link Endpoint Swap (`⇄`) & `Cloud X2` Shape**: Added a Swap button between Source and Destination in `LinkModal` (swapping nodes, ports, transceivers, and reversing waypoints), plus a `Cloud X2` host shape (~2x larger) with contour-accurate cable/badge anchoring.
+- [FIX] **Imported Map Backgrounds, Notes & Smart Popovers**: Fixed static background updates on imported maps so existing nodes/links are preserved and never clipped outside image bounds, fixed literal `\` backslash rendering in Map Notes, and added viewport auto-flip & edge clamping for host info popovers.
+
+### Security, Root Hierarchy & Access Management
+- [SECURITY] **Root SuperAdmin (`isRoot`) & Delegated Management**: Introduced `isRoot` protection (preventing deletion, blocking, or demotion of Root), `canManageSuperAdmins` delegation, non-root SuperAdmin role demotion, and unlocked `username` editing with immediate active session sync.
+- [FIX] **Self-Service Password Verification**: Added the required **Current Password** field (with show/hide toggle and field error highlighting) to `PasswordModal` while keeping admin password resets working without the target user's old password.
+- [NEW] **Granular Customer RBAC & Bidirectional Group Sync**: Enabled `GROUP_MANAGER` users to create, edit, and delete their own Customer records while protecting Admin/SuperAdmin-created Customers, and synchronized User ↔ Group memberships bidirectionally.
+
+### Logs Persistence, Validation & Full Localization
+- [NEW] **Persistent Ping Logs & Retention Policy**: Persisted ping status logs to `ping-logs.json` in `/app/data` with atomic flushes, configurable retention/TTL pruning, strict `deviceId` isolation, automatic cleanup on device deletion, and stable catalog device IDs across syncs.
+- [NEW] **Customer Workflow & Global Policy Clarity**: Added `Add Customer` / `Edit Customer` fields (`contract`, `phone`, `vlan`, `mac`) and clarified global green-indicator policy headers in `SettingsModal`.
+- [FIX] **Full API Error Localization & Field Highlighting**: Standardized backend error codes with full `EN` / `UK` / `RU` translations, red input highlighting, scroll-to-error across all modals, and aligned form/API contracts (`IP` attempts reset, `MapCategoryModal` subcategories, `NodeEditModal` notes, `LinkModal` LACP/UPS ports).

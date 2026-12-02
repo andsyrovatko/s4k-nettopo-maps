@@ -1,0 +1,18 @@
+# Topology Maps - Default Host Resolution Template (hosts.def)
+# Copy or rename this file to 'data/hosts' before initial container start:
+#   cp data/hosts.def data/hosts
+#
+# Standard /etc/hosts format:
+# <IP_ADDRESS>    <HOSTNAME> [<ALIAS> ...]
+
+# Standard local loopback
+127.0.0.1       localhost localhost.localdomain
+::1             localhost ip6-localhost ip6-loopback
+
+# Network infrastructure stubs & example management endpoints
+192.168.1.1     gateway.local router.local
+192.168.1.2     core-switch-01.local switch-core
+192.168.1.10    zabbix.local monitoring.local
+
+# Topology Maps local container resolution stub
+127.0.0.1       maps.local

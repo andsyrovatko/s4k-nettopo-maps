@@ -1,0 +1,6 @@
+{
+  "name": "NetTopo Maps",
+  "description": "Modern network mapping and device monitoring platform inspired by The Dude, supporting hierarchical groups, RBAC, ping status, remote server sync, custom map shapes, links, and localization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

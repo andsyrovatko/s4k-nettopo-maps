@@ -1,0 +1,91 @@
+# VSCode
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.agents/
+
+# Dependencies
+node_modules/
+/.pnp
+.pnp.*
+bun.lock
+
+# Production / Build outputs
+dist/
+dist-ssr/
+build/
+out/
+*.local
+
+# Runtime Data & Storage (mounted via docker volumes on host)
+data/*
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.migrated.bak
+data/*.migrated.bak*
+data/backups/
+!data/.gitkeep
+!data/*.def
+!data/changelog_*.md
+logs/*
+!logs/.gitkeep
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.bak
+*.err
+*.out
+*.tmp
+*.test*
+
+# Environment & Secrets
+.env
+.env.*
+.env*.local
+!.env.example
+
+# Docker Compose Local Overrides (for host-specific settings)
+*.override.yaml
+*.override.yml
+
+# Testing & Coverage
+coverage/
+*.lcov
+.nyc_output/
+
+# Editor & IDE files
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.sw?
+*.code-workspace
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+
+# Python Virtual Environment & Artifacts
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.py[cod]
+service_logs.log
+.pytest_cache/
+
+# Debug & Temporary OCR / Inspection artifacts
+debug_files/
+debug_*
+debug_crops/
+.temp/
+.cache/
+
+# Test map fixtures & sensitive exports
+docs/src/
