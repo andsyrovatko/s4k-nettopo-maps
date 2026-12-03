@@ -561,6 +561,8 @@ export const deTranslations = {
   editingOff: "Bearbeitung: Aus",
   editingOn: "Bearbeitung: Ein",
   editingOffTooltip: "Bearbeitung ist deaktiviert, um versehentliche Änderungen zu verhindern. Klicken zum Aktivieren.",
+  smartGuides: "Hilfslinien",
+  smartGuidesTooltip: "Intelligente Ausrichtungslinien (Alt beim Ziehen gedrückt halten, um vorübergehend zu deaktivieren)",
   editingOnTooltip: "Bearbeitungsmodus ist aktiv. Klicken, um Elemente zu sperren.",
   editingOffDropWarning: "Bearbeitungsmodus ist aus. Aktivieren Sie «Bearbeitung», um Elemente hinzuzufügen.",
   readOnlyDropWarning: "Nur-Lese-Zugriff",

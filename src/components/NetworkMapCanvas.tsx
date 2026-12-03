@@ -25,6 +25,7 @@ import { computeLinkCrossings, buildPolylinePathWithBridges, LinkCrossingInput }
 import { computeLinkBadgeLayouts, NodeObstacleRect, BadgeLayoutLinkInput } from '../utils/linkBadgeLayout';
 import { computeRepeatLayout } from '../utils/bgRepeatLayout';
 import { mergeMapConflict } from '../utils/mapMerge';
+import { computeSmartSnap, AlignmentGuideLine, SpacingTick, NodeRect } from '../utils/smartGuides';
 import { TopologyNode } from './TopologyNode';
 import { SmartNodePopover } from './SmartNodePopover';
 import {
@@ -47,7 +48,7 @@ import {
   Plus, Network, StickyNote, Image as ImageIcon, ZoomIn, ZoomOut,
   Maximize2, Lock, Unlock, ShieldAlert, Layers, Search, ChevronDown, ChevronRight, Activity, Clock, X,
   Copy, Check, Info, Download, AlertCircle, Loader2, Edit, Pencil, Zap, BatteryCharging, AlertTriangle, UserCheck, SquareDashed, GitBranch,
-  Sun, Moon, Monitor
+  Sun, Moon, Monitor, Magnet
 } from 'lucide-react';
 
 const getEditModeStorageKey = (userId: string | undefined) =>
@@ -485,6 +486,31 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
   const [dragPos, setDragPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const mouseDownPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Smart Alignment Guides state (persisted in localStorage, enabled by default)
+  const [smartGuidesEnabled, setSmartGuidesEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('nettopo_smart_guides_enabled') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [activeSmartGuides, setActiveSmartGuides] = useState<{
+    guides: AlignmentGuideLine[];
+    spacingTicks: SpacingTick[];
+  } | null>(null);
+  const handleToggleSmartGuides = useCallback(() => {
+    setSmartGuidesEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('nettopo_smart_guides_enabled', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      if (!next) setActiveSmartGuides(null);
+      return next;
+    });
+  }, []);
 
   // Multi-drag & Selection Box states
   const [multiDragDelta, setMultiDragDelta] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -2275,6 +2301,80 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     };
   };
 
+  const computeSnappedNodeDelta = useCallback(
+    (rawDx: number, rawDy: number, altKey: boolean, cWidthNum: number, cHeightNum: number) => {
+      if (
+        !smartGuidesEnabled ||
+        altKey ||
+        !draggedNodeIdRef.current ||
+        !dragStartRef.current
+      ) {
+        setActiveSmartGuides(null);
+        return { x: rawDx, y: rawDy };
+      }
+
+      const keys = Object.keys(dragStartRef.current.initialPositions);
+      const draggedKey = `node:${draggedNodeIdRef.current}`;
+      if (keys.length !== 1 || keys[0] !== draggedKey) {
+        setActiveSmartGuides(null);
+        return { x: rawDx, y: rawDy };
+      }
+
+      const currentMap = mapRef.current;
+      const draggingNode = currentMap.nodes.find((n) => n.id === draggedNodeIdRef.current);
+      const initialPos = dragStartRef.current.initialPositions[draggedKey];
+      if (!draggingNode || !initialPos) {
+        setActiveSmartGuides(null);
+        return { x: rawDx, y: rawDy };
+      }
+
+      const { width: nw, height: nh } = getNodeDimensions(draggingNode);
+      const candX = Math.max(0, Math.min(cWidthNum - nw, initialPos.x + rawDx));
+      const candY = Math.max(0, Math.min(cHeightNum - nh, initialPos.y + rawDy));
+
+      const otherNodes: NodeRect[] = [];
+      for (const n of currentMap.nodes) {
+        if (n.id === draggingNode.id) continue;
+        const dim = getNodeDimensions(n);
+        otherNodes.push({
+          id: n.id,
+          x: n.x,
+          y: n.y,
+          width: dim.width,
+          height: dim.height,
+        });
+      }
+
+      const hasBackgroundCenter =
+        (currentMap.bgType === 'image' || currentMap.bgType === 'leaflet') &&
+        Boolean(currentMap.bgImageUrl || currentMap.leafletSnapshot);
+
+      const snapResult = computeSmartSnap({
+        draggedRect: { id: draggingNode.id, x: candX, y: candY, width: nw, height: nh },
+        otherNodes,
+        canvasWidth: cWidthNum,
+        canvasHeight: cHeightNum,
+        hasBackgroundCenter,
+        zoom,
+      });
+
+      if (snapResult.guides.length > 0 || snapResult.spacingTicks.length > 0) {
+        setActiveSmartGuides({
+          guides: snapResult.guides,
+          spacingTicks: snapResult.spacingTicks,
+        });
+      } else {
+        setActiveSmartGuides(null);
+      }
+
+      return {
+        x: snapResult.x - initialPos.x,
+        y: snapResult.y - initialPos.y,
+      };
+    },
+    [smartGuidesEnabled, zoom]
+  );
+
   const handleMouseMove = (e: React.MouseEvent) => {
     const cWidthNum = parseInt(cWidth, 10) || 3200;
     const cHeightNum = parseInt(cHeight, 10) || 2400;
@@ -2295,7 +2395,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     if (dragStartRef.current && isEditable) {
       const dx = Math.round((e.clientX - dragStartRef.current.clientX) / zoom);
       const dy = Math.round((e.clientY - dragStartRef.current.clientY) / zoom);
-      setMultiDragDelta({ x: dx, y: dy });
+      setMultiDragDelta(computeSnappedNodeDelta(dx, dy, e.altKey, cWidthNum, cHeightNum));
       return;
     }
 
@@ -2483,6 +2583,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       setMultiDragDelta({ x: 0, y: 0 });
       setDraggedNodeId(null);
       setDraggedNoteId(null);
+      setActiveSmartGuides(null);
 
       if (dx !== 0 || dy !== 0) {
         pushUndoState();
@@ -2566,6 +2667,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       const finalPos = dragPosRef.current;
       draggedNodeIdRef.current = null;
       setDraggedNodeId(null);
+      setActiveSmartGuides(null);
       pushUndoState();
       const currentMap = mapRef.current;
       const updatedNodes = currentMap.nodes.map(n =>
@@ -2611,7 +2713,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       if (dragStartRef.current && isEditable) {
         const dx = Math.round((e.clientX - dragStartRef.current.clientX) / zoom);
         const dy = Math.round((e.clientY - dragStartRef.current.clientY) / zoom);
-        setMultiDragDelta({ x: dx, y: dy });
+        setMultiDragDelta(computeSnappedNodeDelta(dx, dy, e.altKey, cWidthNum, cHeightNum));
         return;
       }
 
@@ -2710,17 +2812,30 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     };
 
     const handleWindowMouseUp = () => {
+      setActiveSmartGuides(null);
       handleMouseUpRef.current();
+    };
+
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') {
+        setActiveSmartGuides(null);
+      }
     };
 
     window.addEventListener('mousemove', handleWindowMouseMove);
     window.addEventListener('mouseup', handleWindowMouseUp);
+    window.addEventListener('pointerup', handleWindowMouseUp);
+    window.addEventListener('blur', handleWindowMouseUp);
+    window.addEventListener('keydown', handleWindowKeyDown);
 
     return () => {
       window.removeEventListener('mousemove', handleWindowMouseMove);
       window.removeEventListener('mouseup', handleWindowMouseUp);
+      window.removeEventListener('pointerup', handleWindowMouseUp);
+      window.removeEventListener('blur', handleWindowMouseUp);
+      window.removeEventListener('keydown', handleWindowKeyDown);
     };
-  }, [draggedNodeId, draggedNoteId, draggedWaypoint, zoneInteraction, dragOffset, dragPos, multiDragDelta, zoom, pan, isEditable, isLocked, cWidth, cHeight, isBoxSelecting, isPanningMap]);
+  }, [draggedNodeId, draggedNoteId, draggedWaypoint, zoneInteraction, dragOffset, dragPos, multiDragDelta, zoom, pan, isEditable, isLocked, cWidth, cHeight, isBoxSelecting, isPanningMap, computeSnappedNodeDelta]);
 
   const showDropWarning = (message: string) => {
     setDropWarningToast(message);
@@ -3654,6 +3769,22 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               )}
               <span className="text-[11px] whitespace-nowrap">
                 {isEditingEnabled ? (t.editingOn || 'Editing: On') : (t.editingOff || 'Editing: Off')}
+              </span>
+            </button>
+          )}
+
+          {isEditable && isEditingEnabled && (
+            <button
+              onClick={handleToggleSmartGuides}
+              className={`px-2 py-1.5 rounded-lg border text-xs flex items-center gap-1 font-medium transition-all shrink-0 cursor-pointer ${smartGuidesEnabled
+                ? 'bg-pink-500/15 dark:bg-pink-500/20 text-pink-600 dark:text-pink-300 border-pink-400/60 dark:border-pink-500/50 hover:bg-pink-500/25'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              title={t.smartGuidesTooltip || 'Smart Alignment Guides (hold Alt while dragging to temporarily disable)'}
+            >
+              <Magnet className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline text-[11px] whitespace-nowrap">
+                {t.smartGuides || 'Guides'}
               </span>
             </button>
           )}
@@ -5731,6 +5862,102 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                     </g>
                   );
                 });
+              })}
+            </svg>
+          )}
+
+          {/* SMART ALIGNMENT GUIDES & EQUAL-SPACING OVERLAY */}
+          {isEditable && !isLocked && activeSmartGuides && (
+            <svg className="absolute inset-0 w-full h-full pointer-events-none z-40 overflow-visible" style={{ overflow: 'visible' }}>
+              {activeSmartGuides.guides.map((guide, idx) => {
+                const strokeColor = guide.kind === 'center' ? '#06b6d4' : '#ec4899';
+                const strokeW = 1 / Math.max(0.1, zoom);
+                const dashArr = guide.kind === 'center' ? `${5 / Math.max(0.1, zoom)} ${4 / Math.max(0.1, zoom)}` : undefined;
+                return guide.orientation === 'vertical' ? (
+                  <line
+                    key={`guide-v-${idx}`}
+                    x1={guide.position}
+                    y1={0}
+                    x2={guide.position}
+                    y2={cHeight}
+                    stroke={strokeColor}
+                    strokeWidth={strokeW}
+                    strokeDasharray={dashArr}
+                    opacity={0.9}
+                  />
+                ) : (
+                  <line
+                    key={`guide-h-${idx}`}
+                    x1={0}
+                    y1={guide.position}
+                    x2={cWidth}
+                    y2={guide.position}
+                    stroke={strokeColor}
+                    strokeWidth={strokeW}
+                    strokeDasharray={dashArr}
+                    opacity={0.9}
+                  />
+                );
+              })}
+
+              {activeSmartGuides.spacingTicks.map((tick, idx) => {
+                const strokeW = 1 / Math.max(0.1, zoom);
+                const capHalf = 4 / Math.max(0.1, zoom);
+                return tick.orientation === 'horizontal' ? (
+                  <g key={`tick-h-${idx}`} opacity={0.85}>
+                    <line
+                      x1={tick.start}
+                      y1={tick.crossPos}
+                      x2={tick.end}
+                      y2={tick.crossPos}
+                      stroke="#ec4899"
+                      strokeWidth={strokeW}
+                    />
+                    <line
+                      x1={tick.start}
+                      y1={tick.crossPos - capHalf}
+                      x2={tick.start}
+                      y2={tick.crossPos + capHalf}
+                      stroke="#ec4899"
+                      strokeWidth={strokeW}
+                    />
+                    <line
+                      x1={tick.end}
+                      y1={tick.crossPos - capHalf}
+                      x2={tick.end}
+                      y2={tick.crossPos + capHalf}
+                      stroke="#ec4899"
+                      strokeWidth={strokeW}
+                    />
+                  </g>
+                ) : (
+                  <g key={`tick-v-${idx}`} opacity={0.85}>
+                    <line
+                      x1={tick.crossPos}
+                      y1={tick.start}
+                      x2={tick.crossPos}
+                      y2={tick.end}
+                      stroke="#ec4899"
+                      strokeWidth={strokeW}
+                    />
+                    <line
+                      x1={tick.crossPos - capHalf}
+                      y1={tick.start}
+                      x2={tick.crossPos + capHalf}
+                      y2={tick.start}
+                      stroke="#ec4899"
+                      strokeWidth={strokeW}
+                    />
+                    <line
+                      x1={tick.crossPos - capHalf}
+                      y1={tick.end}
+                      x2={tick.crossPos + capHalf}
+                      y2={tick.end}
+                      stroke="#ec4899"
+                      strokeWidth={strokeW}
+                    />
+                  </g>
+                );
               })}
             </svg>
           )}

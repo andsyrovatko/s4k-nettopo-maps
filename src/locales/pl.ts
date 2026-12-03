@@ -561,6 +561,8 @@ export const plTranslations = {
   editingOff: "Edycja: Wył.",
   editingOn: "Edycja: Wł.",
   editingOffTooltip: "Edycja jest wyłączona, aby zapobiec przypadkowym zmianom. Kliknij, aby włączyć edycję.",
+  smartGuides: "Linie",
+  smartGuidesTooltip: "Inteligentne linie wyrównania (przytrzymaj Alt podczas przeciągania, aby tymczasowo wyłączyć)",
   editingOnTooltip: "Tryb edycji jest aktywny. Kliknij, aby zablokować elementy.",
   editingOffDropWarning: "Tryb edycji jest wyłączony. Włącz «Edycja», aby dodać elementy.",
   readOnlyDropWarning: "Dostęp tylko do odczytu",

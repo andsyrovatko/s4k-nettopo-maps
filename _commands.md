@@ -13,9 +13,10 @@ All commands are executed from the project root directory (`~/containers/nettopo
 
 | 🎨 Change Type | 📋 Modified Files | 💻 Command to Run | ⚙️ What Happens Under the Hood |
 | :--- | :--- | :--- | :--- |
-| **Default standalone `compose.yaml`** | Any code, config, or dependency change without source bind-mounts | `docker compose up -d --build nettopo-maps` | Rebuilds the production Docker image (`npm run build`) and recreates the container cleanly. |
+| **Pre-built GHCR Image (`compose.yaml` default)** | Pulling the latest public release without building locally | `docker compose pull && docker compose up -d` | Pulls the latest image from `ghcr.io/andsyrovatko/s4k-nettopo-maps:latest` and recreates the container while preserving `./data` and `./logs`. |
+| **Default standalone `compose.yaml` (source build)** | Any code, config, or dependency change without source bind-mounts (with `build:` uncommented) | `docker compose up -d --build nettopo-maps` | Rebuilds the production Docker image (`npm run build`) and recreates the container cleanly. |
 | **Frontend only** *(bind-mounted)* | `src/...`, `index.html`, translations `src/locales/*`, styles, components | `docker compose exec nettopo-maps npm run build` | Vite rebuilds `dist/` inside the running container (~15s), and `server.ts` serves the new bundle immediately without restarting. |
-| **Backend / Python** *(bind-mounted)* | `server.ts`, `services/...`, `build_index.py`, `ignore_rules.json` | `docker compose up -d --force-recreate nettopo-maps` | Recreates the container in ~1–2s (without rebuilding the image), restarts Node/Python processes, and picks up the new `inode` of mounted files. |
+| **Backend / Python** *(bind-mounted)* | `server.ts`, `services/...`, `build_index.py` | `docker compose up -d --force-recreate nettopo-maps` | Recreates the container in ~1–2s (without rebuilding the image), restarts Node/Python processes, and picks up the new `inode` of mounted files. |
 | **Frontend + Backend** *(bind-mounted)* | Simultaneous edits in `src/...` and `server.ts` / API | `docker compose exec nettopo-maps npm run build && docker compose up -d --force-recreate nettopo-maps` | Rebuilds the frontend bundle first, then restarts the server with the updated API. |
 | **Dependencies / Docker** | `package.json`, `package-lock.json`, `requirements.txt`, `Dockerfile`, `compose.yaml` | `docker compose up -d --build nettopo-maps` | Full image rebuild (required when adding npm/pip packages or changing container configuration). |
 

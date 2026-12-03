@@ -65,9 +65,31 @@ Try **NetTopo Maps** directly in your browser without installation:
 
 ---
 
-## 📦 Clean Installation Guide (Proxmox VE VM / Docker Compose)
+## 📦 Installation Guide (Docker Compose)
 
-Follow these steps to deploy a clean instance of NetTopo Maps on a dedicated Linux Virtual Machine (e.g., Proxmox VE VM) using Docker Compose.
+### ⚡ Quick Start (Pre-built GHCR Image — No Git Clone Required)
+
+If you want to deploy NetTopo Maps immediately using the pre-built image from GitHub Container Registry (`ghcr.io/andsyrovatko/s4k-nettopo-maps:latest`) without cloning the repository:
+
+```bash
+mkdir -p ~/containers/nettopo-maps/data ~/containers/nettopo-maps/logs
+cd ~/containers/nettopo-maps
+curl -fsSL https://raw.githubusercontent.com/andsyrovatko/s4k-nettopo-maps/main/compose.yaml -o compose.yaml
+curl -fsSL https://raw.githubusercontent.com/andsyrovatko/s4k-nettopo-maps/main/.env.example -o .env
+# Edit .env as needed (TZ, credentials, branding), then start:
+docker compose up -d
+```
+
+To update to the latest pre-built release later:
+```bash
+docker compose pull && docker compose up -d
+```
+
+---
+
+## 🛠️ Full Setup & Building from Source (Proxmox VE VM / Docker Compose)
+
+Follow these steps if you want a full repository checkout, custom `.env` / `.def` templates, reverse proxy overrides, or local source builds.
 
 ### Step 1: Install Docker & Docker Compose
 Ensure Docker Engine and the Compose plugin are installed on your host VM:
@@ -150,11 +172,11 @@ For a fresh installation, sensitive production files (`data/nettopo.db*`, `data/
 
 1. **Application Database (`data/nettopo.db`):**
    On first startup, the server automatically initializes `data/nettopo.db` from `data/nettopo_maps.json.def` (no manual copy needed). If you are upgrading from an older flat-JSON version (`data/nettopo_maps.json` + `data/maps/*.json`), all data—including the port/network telemetry cache (`network_index.json`, `ports_status.json` from `build_index.py`)—is migrated atomically into `data/nettopo.db` on boot and legacy JSON files are preserved as `*.migrated.bak`.
-2. **Local Host Resolution File (`data/hosts.def`):**
+2. **Local Host Resolution File (`data/hosts.def` — Optional):**
    ```bash
    cp data/hosts.def data/hosts
    ```
-   *Note: In `compose.yaml` (or `compose.override.yaml`), `/etc/hosts` can also be mounted read-only into `/app/data/hosts:ro` so the container resolves internal equipment hostnames directly.*
+   *Note: `data/hosts` is optional when deploying via the pre-built GHCR image without cloning the repository—the container starts and resolves DNS normally without it. If you want local hostname overrides, you can copy `data/hosts.def` or mount `/etc/hosts:/app/data/hosts:ro` in `compose.override.yaml`.*
 3. **Equipment Sync Format (`data/equipment.txt` / Telnet / NC):**
    Both the local sync file (`data/equipment.txt`) and remote Telnet/NC equipment sync output must follow the standard `/etc/hosts` format (`<IP> <hostname>`):
    ```text

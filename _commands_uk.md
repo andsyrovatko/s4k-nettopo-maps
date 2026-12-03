@@ -13,9 +13,10 @@
 
 | 🎨 Тип змін | 📋 Що саме змінювалося | 💻 Команда для виконання | ⚙️ Що відбувається під капотом |
 | :--- | :--- | :--- | :--- |
-| **Стандартний `compose.yaml`** | Будь-які зміни коду, конфігурації або залежностей без bind-mount коду | `docker compose up -d --build nettopo-maps` | Перезбирає продакшн-образ Docker (`npm run build`) та чисто перестворює контейнер. |
+| **Готовий образ GHCR (`compose.yaml` за замовчуванням)** | Оновлення до останнього публічного релізу без локальної збірки | `docker compose pull && docker compose up -d` | Завантажує найновіший образ із `ghcr.io/andsyrovatko/s4k-nettopo-maps:latest` та перестворює контейнер зі збереженням `./data` і `./logs`. |
+| **Стандартний `compose.yaml` (збірка з коду)** | Будь-які зміни коду, конфігурації або залежностей без bind-mount коду (із розкоментованим `build:`) | `docker compose up -d --build nettopo-maps` | Перезбирає продакшн-образ Docker (`npm run build`) та чисто перестворює контейнер. |
 | **Тільки фронтенд** *(bind-mount)* | `src/...`, `index.html`, переклади `src/locales/*`, кнопки, стилі, компоненти | `docker compose exec nettopo-maps npm run build` | Vite перезбирає папку `dist/` усередині запущеного контейнера (~15 сек), а `server.ts` одразу віддає новий бандл без перезапуску. |
-| **Бекенд / Python** *(bind-mount)* | `server.ts`, `services/...`, `build_index.py`, `ignore_rules.json` | `docker compose up -d --force-recreate nettopo-maps` | Перестворює контейнер за ~1–2 сек (без перезбірки образу), перезапускає Node/Python-процеси та гарантовано підхоплює новий `inode` змонтованих файлів. |
+| **Бекенд / Python** *(bind-mount)* | `server.ts`, `services/...`, `build_index.py` | `docker compose up -d --force-recreate nettopo-maps` | Перестворює контейнер за ~1–2 сек (без перезбірки образу), перезапускає Node/Python-процеси та гарантовано підхоплює новий `inode` змонтованих файлів. |
 | **Фронтенд + Бекенд** *(bind-mount)* | Зміни одночасно в `src/...` та `server.ts` / API | `docker compose exec nettopo-maps npm run build && docker compose up -d --force-recreate nettopo-maps` | Спочатку збирає новий фронтенд-бандл, а потім перезапускає сервер із оновленим API. |
 | **Залежності / Docker** | `package.json`, `package-lock.json`, `requirements.txt`, `Dockerfile`, `compose.yaml` | `docker compose up -d --build nettopo-maps` | Повна перезбірка образу (потрібна при додаванні нових npm/pip пакетів або зміні конфігурації контейнера). |
 

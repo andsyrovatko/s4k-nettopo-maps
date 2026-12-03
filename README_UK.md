@@ -65,7 +65,31 @@
 
 ---
 
-## 📦 Інструкція з чистого встановлення (Proxmox VE VM / Docker Compose)
+## 📦 Встановлення (Docker Compose)
+
+### ⚡ Швидкий старт (готовий образ із GHCR — без `git clone`)
+
+Якщо ви хочете розгорнути NetTopo Maps одразу з готового образу в GitHub Container Registry (`ghcr.io/andsyrovatko/s4k-nettopo-maps:latest`) без клонування репозиторію:
+
+```bash
+mkdir -p ~/containers/nettopo-maps/data ~/containers/nettopo-maps/logs
+cd ~/containers/nettopo-maps
+curl -fsSL https://raw.githubusercontent.com/andsyrovatko/s4k-nettopo-maps/main/compose.yaml -o compose.yaml
+curl -fsSL https://raw.githubusercontent.com/andsyrovatko/s4k-nettopo-maps/main/.env.example -o .env
+# Відредагуйте .env за потреби (TZ, облікові дані, брендування), потім запустіть:
+docker compose up -d
+```
+
+Щоб оновити контейнер до останнього релізу пізніше:
+```bash
+docker compose pull && docker compose up -d
+```
+
+---
+
+## 🛠️ Повне налаштування та збірка з вихідного коду (Proxmox VE VM / Docker Compose)
+
+Дотримуйтеся цих кроків, якщо вам потрібне повне клонування репозиторію, детальне налаштування `.env` / `.def` шаблонів, робота за зворотним проксі або локальна збірка з вихідного коду.
 
 ### Крок 1: Встановлення Docker та Docker Compose
 ```bash
@@ -145,11 +169,11 @@ BACKUP_RETENTION_COUNT="7"
 
 1. **База даних застосунку (`data/nettopo.db`):**
    Під час першого запуску сервер автоматично ініціалізує `data/nettopo.db` із шаблону `data/nettopo_maps.json.def` (ручне копіювання не потрібне). Якщо ви оновлюєтеся зі старої JSON-версії (`data/nettopo_maps.json` + `data/maps/*.json`), усі дані — включно з кешем телеметрії портів і мережі (`network_index.json`, `ports_status.json` із `build_index.py`) — атомарно мігрують у `data/nettopo.db` при старті, а вихідні JSON-файли зберігаються як `*.migrated.bak`.
-2. **Файл локальної резольвації хостів (`data/hosts.def`):**
+2. **Файл локальної резольвації хостів (`data/hosts.def` — опціонально):**
    ```bash
    cp data/hosts.def data/hosts
    ```
-   *Примітка: у `compose.yaml` (або `compose.override.yaml`) системний `/etc/hosts` також можна змонтувати в режимі читання (`/etc/hosts:/app/data/hosts:ro`), щоб контейнер автоматично знав локальні імена обладнання.*
+   *Примітка: файл `data/hosts` не є обов'язковим при розгортанні з готового образу GHCR без клонування репозиторію — контейнер запускається та резолвить DNS штатно і без нього. За потреби локального перевизначення імен обладнання скопіюйте `data/hosts.def` або змонтуйте системний `/etc/hosts:/app/data/hosts:ro` через `compose.override.yaml`.*
 3. **Формат синхронізації обладнання (`data/equipment.txt` / Telnet / NC):**
    Локальний файл (`data/equipment.txt`) і віддалений вивід Telnet/NC повинні відповідати стандартному формату `/etc/hosts` (`<IP> <hostname>`):
    ```text

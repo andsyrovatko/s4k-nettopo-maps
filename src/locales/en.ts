@@ -561,6 +561,8 @@ export const enTranslations = {
   editingOff: "Editing: Off",
   editingOn: "Editing: On",
   editingOffTooltip: "Editing is disabled to prevent accidental changes. Click to enable editing.",
+  smartGuides: "Guides",
+  smartGuidesTooltip: "Smart Alignment Guides (hold Alt while dragging to temporarily disable)",
   editingOnTooltip: "Editing mode is active. Click to lock elements.",
   editingOffDropWarning: "Editing mode is off. Enable «Editing» to add elements.",
   readOnlyDropWarning: "Read-only access",

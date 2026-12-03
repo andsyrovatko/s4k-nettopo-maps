@@ -561,6 +561,8 @@ export const esTranslations = {
   editingOff: "Edición: Desact.",
   editingOn: "Edición: Act.",
   editingOffTooltip: "La edición está desactivada para evitar cambios accidentales. Haz clic para activar la edición.",
+  smartGuides: "Guías",
+  smartGuidesTooltip: "Guías inteligentes de alineación (mantén Alt al arrastrar para desactivar temporalmente)",
   editingOnTooltip: "El modo de edición está activo. Haz clic para bloquear los elementos.",
   editingOffDropWarning: "El modo de edición está desactivado. Activa «Edición» para añadir elementos.",
   readOnlyDropWarning: "Acceso de solo lectura",

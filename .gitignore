@@ -1,9 +1,3 @@
-# VSCode
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-.agents/
-
 # Dependencies
 node_modules/
 /.pnp
@@ -64,6 +58,7 @@ coverage/
 *.suo
 *.sw?
 *.code-workspace
+.agents/
 
 # OS Generated Files
 .DS_Store

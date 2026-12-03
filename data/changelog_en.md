@@ -1,5 +1,12 @@
 # NetTopo Maps — Changelog
 
+## v0.18.1-beta — 2026-12-03
+
+### Smart Alignment Guides, Equal-Spacing Indicators & GHCR Pre-built Docker Deployment
+- [NEW] **Smart Alignment Guides & Equal-Spacing Snap (`NetworkMapCanvas.tsx`, `src/utils/smartGuides.ts`, `src/locales/*`)**: Added Photoshop/Figma-style smart alignment guides while dragging nodes in Edit mode (`6px` screen/world-adjusted snap threshold). Snaps only the currently dragged node (never shifting neighboring nodes) to other visible nodes' `left`, `centerX`, `right`, `top`, `centerY`, `bottom` (solid magenta `#ec4899` 1px lines), to the background/canvas center axis when a background image is present (dashed cyan `#06b6d4` 1px lines), and to equal spacing between or next to aligned row/column neighbors with subtle pink spacing ticks.
+- [NEW] **Toolbar Magnet Toggle & `Alt` Bypass (`NetworkMapCanvas.tsx`, `src/locales/*`)**: Added a compact Magnet toggle button in the canvas toolbar (visible when `Editing: On`, enabled by default, persisted in `localStorage`) and temporary `Alt`-key snap bypass during dragging; all guide lines clear immediately on `mouseup` / `pointerup` / `blur`.
+- [IMPROVEMENT] **Pre-built GHCR Image Deployment & Documentation (`compose.yaml`, `README.md`, `README_UK.md`, `_commands.md`, `_commands_uk.md`)**: Configured `ghcr.io/andsyrovatko/s4k-nettopo-maps:latest` as the default image in `compose.yaml` (keeping local `build:` commented out for source builds), added a **Quick Start (Pre-built GHCR Image — No Git Clone Required)** section and optional `data/hosts` guidance in `README.md` / `README_UK.md`, and updated `_commands.md` / `_commands_uk.md` with `docker compose pull && docker compose up -d`.
+
 ## v0.18.0-beta — 2026-12-01
 
 ### Automated WAL-Safe SQLite Backups, One-Click Download & Safe GUI Restore
