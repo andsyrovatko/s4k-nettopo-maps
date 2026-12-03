@@ -244,7 +244,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, l
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Fetch localized changelog markdown from ./data/ via /api/changelog
+  // Fetch localized changelog markdown from ./docs/ via /api/changelog
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;

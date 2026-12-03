@@ -21,7 +21,6 @@ data/*.migrated.bak*
 data/backups/
 !data/.gitkeep
 !data/*.def
-!data/changelog_*.md
 logs/*
 !logs/.gitkeep
 *.log

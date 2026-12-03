@@ -38,24 +38,15 @@ compose*.yaml
 *.db
 *.db-wal
 *.db-shm
-data/*
-data/*.db
-data/*.db-wal
-data/*.db-shm
-data/*.migrated.bak
-data/*.migrated.bak*
-data/backups/
-!data/*.def
-!data/changelog_*.md
+data/
 logs/
 *.log
 
 # Documentation & Design assets
-docs/
-!docs/images/
-!docs/images/**
+docs/src/
 *.md
 !README*.md
+!docs/changelog_*.md
 LICENSE
 
 # Testing & Coverage

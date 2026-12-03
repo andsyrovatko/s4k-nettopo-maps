@@ -41,7 +41,6 @@ COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/docs ./docs
 COPY --from=builder --chown=node:node /app/README*.md ./
 COPY --from=builder --chown=node:node /app/ignore_rules.json ./
-COPY --from=builder --chown=node:node /app/data ./data
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh \

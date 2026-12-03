@@ -110,6 +110,7 @@ const DEFAULT_LANGUAGE: Language = ENABLED_LANGUAGES.includes(RAW_DEFAULT_LANGUA
   ? RAW_DEFAULT_LANGUAGE
   : ENABLED_LANGUAGES[0];
 const DATA_DIR = path.join(process.cwd(), 'data');
+const DOCS_DIR = path.join(process.cwd(), 'docs');
 const LOGS_DIR = path.join(process.cwd(), 'logs');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
@@ -1864,7 +1865,7 @@ app.use('/uploads', (req, res, next) => {
 }, express.static(UPLOADS_DIR));
 
 // Serve documentation screenshots statically
-app.use('/docs/images', express.static(path.join(process.cwd(), 'docs', 'images')));
+app.use('/docs/images', express.static(path.join(DOCS_DIR, 'images')));
 
 // Persistent session token store (SQLite-backed)
 const activeSessions = new Map<string, PersistedSessionItem>();
@@ -6770,7 +6771,7 @@ function applyRuntimeDocBranding(markdown: string): string {
   return result;
 }
 
-// Public localized changelog endpoint reading Markdown files from ./data/
+// Public localized changelog endpoint reading Markdown files from ./docs/
 app.get('/api/changelog', (req, res) => {
   const rawLang = String(req.query.lang || 'EN').toUpperCase();
   const localeMap: Record<string, string> = {
@@ -6784,8 +6785,8 @@ app.get('/api/changelog', (req, res) => {
   const locale = localeMap[rawLang] || 'en';
   const requestedVersion = typeof req.query.version === 'string' ? req.query.version.trim() : VERSION;
 
-  const primaryPath = path.join(DATA_DIR, `changelog_${locale}.md`);
-  const fallbackPath = path.join(DATA_DIR, 'changelog_en.md');
+  const primaryPath = path.join(DOCS_DIR, `changelog_${locale}.md`);
+  const fallbackPath = path.join(DOCS_DIR, 'changelog_en.md');
   const usePrimary = fs.existsSync(primaryPath);
   const filePath = usePrimary ? primaryPath : fallbackPath;
   const resolvedLocale = usePrimary ? locale : 'en';
