@@ -1,8 +1,10 @@
 services:
   nettopo-maps:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/andsyrovatko/s4k-nettopo-maps:latest
+    # Uncomment to build locally instead of pulling the pre-built image:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
     container_name: nettopo-maps
     # Comment out if you run behind a reverse proxy (e.g., Nginx Proxy Manager)
     ports:

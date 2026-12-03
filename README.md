@@ -86,7 +86,7 @@ docker compose version
 ---
 
 ### Step 2: Clone the Repository
-Clone NetTopo Maps into your chosen deployment directory (e.g., `~/containers/nettopo-maps` or `/opt/nettopo-maps`):
+Clone NetTopo Maps into your chosen deployment directory (e.g., `~/containers/nettopo-maps` or `/opt/nettopo-maps`). If you only want to run the pre-built GHCR image without the source tree, you can alternatively download just `compose.yaml` and `.env.example` into your deployment directory:
 ```bash
 git clone https://github.com/andsyrovatko/s4k-nettopo-maps.git ~/containers/nettopo-maps
 cd ~/containers/nettopo-maps
@@ -198,15 +198,27 @@ To run behind a reverse proxy (e.g., **Nginx Proxy Manager**) without exposing p
 
 ---
 
-### Step 6: Build and Launch the Stack
+### Step 6: Launch the Stack
 
-Start NetTopo Maps in detached mode:
+#### Option 1 (Recommended — Pre-built Docker Image)
+By default, `compose.yaml` pulls the pre-built image from GitHub Container Registry (`ghcr.io/andsyrovatko/s4k-nettopo-maps:latest`). After cloning the repository (or downloading `compose.yaml` and `.env.example`) and copying `.env.example` to `.env`, start NetTopo Maps in detached mode:
 ```bash
-docker compose up -d --build nettopo-maps
+docker compose up -d
+```
+
+To update to the latest pre-built image later:
+```bash
+docker compose pull && docker compose up -d
+```
+
+#### Option 2 (Build from Source)
+If you prefer to build the image locally (for example, to customize the source code), uncomment the `build:` block (`context: .`, `dockerfile: Dockerfile`) in `compose.yaml`—or configure `build:` in `compose.override.yaml`—and run:
+```bash
+docker compose up -d --build
 ```
 
 Docker will:
-1. Build the production image with Node.js 20, Python OCR dependencies, and the compiled frontend/backend bundle (`node_modules` isolated inside `/app/node_modules`).
+1. Pull (or build) the production image with Node.js 20, Python OCR dependencies, and the compiled frontend/backend bundle (`node_modules` isolated inside `/app/node_modules`).
 2. Mount `./data` and `./logs` as persistent volumes (optional dev bind-mounts such as `./src`, `./server.ts`, or `/etc/hosts` can be added via `compose.override.yaml`).
 3. Start the application service on internal port `3000`.
 

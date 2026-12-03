@@ -83,6 +83,7 @@ docker compose version
 ---
 
 ### Крок 2: Клонування репозиторію
+Клонуйте NetTopo Maps у вибраний каталог розгортання (наприклад, `~/containers/nettopo-maps`). Якщо ви плануєте використовувати лише готовий образ із GHCR без вихідного коду, достатньо завантажити файли `compose.yaml` та `.env.example`:
 ```bash
 git clone https://github.com/andsyrovatko/s4k-nettopo-maps.git ~/containers/nettopo-maps
 cd ~/containers/nettopo-maps
@@ -191,14 +192,27 @@ BACKUP_RETENTION_COUNT="7"
 
 ---
 
-### Крок 6: Збірка та запуск контейнера
+### Крок 6: Запуск контейнера
 
+#### Варіант 1 (Рекомендовано — готовий Docker-образ)
+За замовчуванням `compose.yaml` використовує готовий образ із GitHub Container Registry (`ghcr.io/andsyrovatko/s4k-nettopo-maps:latest`). Після клонування репозиторію (або завантаження `compose.yaml` та `.env.example`) і копіювання `.env.example` у `.env` запустіть NetTopo Maps у фоновому режимі:
 ```bash
-docker compose up -d --build nettopo-maps
+docker compose up -d
+```
+
+Щоб оновити контейнер до останньої версії образу:
+```bash
+docker compose pull && docker compose up -d
+```
+
+#### Варіант 2 (Збірка з вихідного коду)
+Якщо ви хочете збирати образ локально (наприклад, для внесення власних змін у код), розкоментуйте секцію `build:` (`context: .`, `dockerfile: Dockerfile`) у `compose.yaml` — або задайте `build:` у `compose.override.yaml` — та виконайте:
+```bash
+docker compose up -d --build
 ```
 
 Під час запуску Docker:
-1. Збере продакшн-образ із Node.js 20, Python-залежностями та зібраним фронтендом/бекендом (ізолювавши `/app/node_modules`).
+1. Завантажить (або збере) продакшн-образ із Node.js 20, Python-залежностями та зібраним фронтендом/бекендом (ізолювавши `/app/node_modules`).
 2. Змонтує `./data` та `./logs` як постійні томи (за потреби dev-монтування `./src`, `./server.ts` або `/etc/hosts` можна додати через `compose.override.yaml`).
 3. Запустить веб-сервер на внутрішньому порту `3000`.
 
