@@ -7,7 +7,6 @@ import crypto from 'crypto';
 import { execFile } from 'child_process';
 import multer from 'multer';
 import nodemailer from 'nodemailer';
-import { createServer as createViteServer } from 'vite';
 import { VERSION } from './src/version';
 import { normalizeBgRepeat } from './src/utils/bgRepeatLayout';
 import { createDemoDatabase, createDemoPingLogs, createDemoPortStatuses } from './src/utils/demoSeed';
@@ -6852,6 +6851,7 @@ app.get('/api/readme', (req, res) => {
 // Start Vite / Static Express Application
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

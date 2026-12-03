@@ -1,7 +1,7 @@
 {
   "name": "nettopo-maps",
   "private": true,
-  "version": "0.18.0-beta",
+  "version": "0.18.2-beta",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

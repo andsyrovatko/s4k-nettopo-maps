@@ -27,9 +27,17 @@ out/
 # Docker infrastructure files
 Dockerfile*
 docker-compose*.yml
+docker-compose*.yaml
 compose*.yml
+compose*.yaml
 
 # Runtime Mounts & Persistent Data (mounted via volumes)
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-wal
+*.db-shm
 data/*
 data/*.db
 data/*.db-wal

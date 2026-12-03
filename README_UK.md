@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![NetTopo Maps Platform](https://img.shields.io/badge/NetTopo%20Maps-v0.18.0--beta-3b82f6?style=for-the-badge&logo=diagram-next&logoColor=white)
+![NetTopo Maps Platform](https://img.shields.io/badge/NetTopo%20Maps-v0.18.2--beta-3b82f6?style=for-the-badge&logo=diagram-next&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-20+-22c55e?style=for-the-badge&logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=black)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ed?style=for-the-badge&logo=docker&logoColor=white)
@@ -21,7 +21,7 @@
 # 🇺🇦 Документація українською.
 
 > [!IMPORTANT]
-> **Публічна бета-версія (`v0.18.0-beta`):** NetTopo Maps уже використовується у робочому середовищі, проте перший відкритий реліз має статус **Beta**. Назви змінних конфігурації, структура даних та експериментальні переклади (`PL`, `ES`, `DE`) можуть уточнюватися до виходу `v1.0.0`. Завжди робіть резервну копію `data/` перед оновленням.
+> **Публічна бета-версія (`v0.18.2-beta`):** NetTopo Maps уже використовується у робочому середовищі, проте перший відкритий реліз має статус **Beta**. Назви змінних конфігурації, структура даних та експериментальні переклади (`PL`, `ES`, `DE`) можуть уточнюватися до виходу `v1.0.0`. Завжди робіть резервну копію `data/` перед оновленням.
 
 ## 🌟 Огляд
 

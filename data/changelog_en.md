@@ -1,5 +1,12 @@
 # NetTopo Maps — Changelog
 
+## v0.18.2-beta — 2026-12-03
+
+### Multi-Stage Docker Build (~250–300 MB), Non-Root `su-exec` Entrypoint & Production Startup Fix
+- [IMPROVEMENT] **Multi-Stage `Dockerfile` (`AS builder` → `AS runtime` on `node:20-alpine`)**: Moved native build dependencies (`build-base`, `python3`, `py3-setuptools`) to the `builder` stage, pruned `devDependencies` (`npm prune --omit=dev`), and removed heavy optional Python/OCR packages (`py3-opencv`, `tesseract-ocr*`, `librsvg`, `py3-*`) from the runtime image, shrinking the final image from ~1.96 GB down to ~250–300 MB. The `runtime` stage installs only minimal runtime `apk` packages (`iputils-ping`, `su-exec`, `ssmtp`) and copies `dist/`, pruned `node_modules/`, `package.json`, `docs/`, `README*.md`, `ignore_rules.json`, and initial `data/` templates. Zabbix port metrics collection automatically uses the built-in native Node.js collector, while optional backend The Dude OCR image recognition is omitted from the slim image.
+- [IMPROVEMENT] **Non-Root `node` Runtime & Direct Signal Handling (`docker-entrypoint.sh`, `Dockerfile`)**: Added `docker-entrypoint.sh` to ensure `/app/data` (including `uploads/` and `backups/`) and `/app/logs` exist and have `node` (UID `1000`) ownership without touching read-only bind mounts such as `/app/data/hosts`, then drop privileges via `exec su-exec node`. Replaced `CMD ["npm", "start"]` with `CMD ["node", "dist/server.cjs"]` for clean `SIGTERM`/`SIGINT` graceful shutdown of sessions and SQLite, and added `iputils-ping` so ICMP `ping` works under non-root UID `1000`.
+- [FIX] **Lazy `vite` Import for Pruned Production Builds & `.dockerignore` Hardening (`server.ts`, `.dockerignore`)**: Moved the `vite` import inside the `NODE_ENV !== 'production'` branch (`await import('vite')`) so `node dist/server.cjs` starts cleanly after `npm prune --omit=dev` without `devDependencies`, and added global `*.sqlite`, `*.sqlite3`, `*.sqlite-*`, `*.db*`, and `compose*.yaml` / `docker-compose*.yaml` exclusions to `.dockerignore`.
+
 ## v0.18.1-beta — 2026-12-03
 
 ### Smart Alignment Guides, Equal-Spacing Indicators & GHCR Pre-built Docker Deployment
