@@ -46,7 +46,7 @@ import { CustomerModal } from './modals/CustomerModal';
 import { DownloadMapModal } from './modals/DownloadMapModal';
 import {
   Plus, Network, StickyNote, Image as ImageIcon, ZoomIn, ZoomOut,
-  Maximize2, Lock, Unlock, ShieldAlert, Layers, Search, ChevronDown, ChevronRight, Activity, Clock, X,
+  Maximize, Lock, Unlock, ShieldAlert, Layers, Search, ChevronDown, ChevronRight, Activity, Clock, X,
   Copy, Check, Info, Download, AlertCircle, Loader2, Edit, Pencil, Zap, BatteryCharging, AlertTriangle, UserCheck, SquareDashed, GitBranch,
   Sun, Moon, Monitor, Magnet
 } from 'lucide-react';
@@ -104,7 +104,9 @@ interface NetworkMapCanvasProps {
 }
 
 export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit, onUpdateMap: onUpdateMapProp, onRegisterBatchAdd }) => {
-  const { user, language, devices, setDevices, canEditMap, getEffectiveCategoryAccess, token, globalSettings, theme, updatePreferences, globalShowGreenIndicator, showGreenStatusIndicator, refreshData, demoMode, zabbixEnabled } = useAuth();
+  const { user, language, devices, setDevices, canEditMap, getEffectiveCategoryAccess, token, globalSettings, theme, updatePreferences, globalShowGreenIndicator, showGreenStatusIndicator, autoFitMapOnOpen, refreshData, demoMode, zabbixEnabled } = useAuth();
+  const autoFitMapOnOpenRef = useRef(autoFitMapOnOpen);
+  autoFitMapOnOpenRef.current = autoFitMapOnOpen;
   const shouldShowGreenDot = globalShowGreenIndicator && showGreenStatusIndicator;
   const t = getTranslation(language);
 
@@ -209,6 +211,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
   }, [onUpdateMap, token, demoMode, t.mapSaveRetrying, t.mapSaveFailed]);
 
   const [zoom, setZoom] = useState<number>(() => {
+    if (autoFitMapOnOpen) return 1;
     const saved = localStorage.getItem(`nettopo_map_zoom_${map.id}`);
     return saved ? parseFloat(saved) : 1;
   });
@@ -230,6 +233,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
   };
   const { isCompact: isCompactNodeZoom, isFarZoom, hideLinkBadges, nodeScale, strokeZoomFactor } = getZoomPresentationMetrics(zoom);
   const [pan, setPan] = useState<{ x: number; y: number }>(() => {
+    if (autoFitMapOnOpen) return { x: 0, y: 0 };
     const saved = localStorage.getItem(`nettopo_map_pan_${map.id}`);
     if (saved) {
       try {
@@ -238,6 +242,10 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     }
     return { x: 0, y: 0 };
   });
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const panRef = useRef(pan);
+  panRef.current = pan;
 
   const [retryTrigger, setRetryTrigger] = useState<number>(0);
   const [detectedImgSize, setDetectedImgSize] = useState<{ [url: string]: { w: number; h: number } }>({});
@@ -305,31 +313,98 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     return () => window.removeEventListener('online', handleOnline);
   }, []);
 
-  // Load zoom and pan when map.id changes
+  const lastMapIdForSaveRef = useRef<string>(map.id);
+  const pendingAutoFitMapIdRef = useRef<string | null>(autoFitMapOnOpen ? map.id : null);
+  const autoFitViewportRef = useRef<{ mapId: string; zoom: number; panX: number; panY: number } | null>(null);
+  const applyFitToContentRef = useRef<(isAutoFit?: boolean) => void>(() => {});
+
+  // Load saved zoom/pan or run auto-fit when opening/switching maps
   useEffect(() => {
     nodeDOMSizesRef.current = {};
     setNodeDOMSizes({});
 
+    if (autoFitMapOnOpenRef.current) {
+      pendingAutoFitMapIdRef.current = map.id;
+      autoFitViewportRef.current = null;
+
+      let cancelled = false;
+      let rafId1 = 0;
+      let rafId2 = 0;
+      let attempts = 0;
+
+      const scheduleFit = () => {
+        if (cancelled) return;
+        const viewport = canvasRef.current;
+        if ((!viewport || viewport.clientWidth === 0 || viewport.clientHeight === 0) && attempts < 5) {
+          attempts += 1;
+          rafId2 = requestAnimationFrame(scheduleFit);
+          return;
+        }
+        if (mapRef.current.id === map.id) {
+          applyFitToContentRef.current(true);
+        }
+      };
+
+      // Wait two animation frames so canvas layout and node DOM measurements settle
+      rafId1 = requestAnimationFrame(() => {
+        if (cancelled) return;
+        rafId2 = requestAnimationFrame(scheduleFit);
+      });
+
+      return () => {
+        cancelled = true;
+        if (rafId1) cancelAnimationFrame(rafId1);
+        if (rafId2) cancelAnimationFrame(rafId2);
+      };
+    }
+
+    pendingAutoFitMapIdRef.current = null;
+    autoFitViewportRef.current = null;
+
     const savedZoom = localStorage.getItem(`nettopo_map_zoom_${map.id}`);
     const savedPan = localStorage.getItem(`nettopo_map_pan_${map.id}`);
 
-    setZoom(savedZoom ? parseFloat(savedZoom) : 1);
+    const nextZoom = savedZoom ? parseFloat(savedZoom) : 1;
+    let nextPan = { x: 0, y: 0 };
     if (savedPan) {
       try {
-        setPan(JSON.parse(savedPan));
+        nextPan = JSON.parse(savedPan);
       } catch (e) {
-        setPan({ x: 0, y: 0 });
+        nextPan = { x: 0, y: 0 };
       }
-    } else {
-      setPan({ x: 0, y: 0 });
     }
+    zoomRef.current = nextZoom;
+    panRef.current = nextPan;
+    setZoom(nextZoom);
+    setPan(nextPan);
   }, [map.id]);
 
-  // Save zoom and pan to localStorage on change
+  // Save zoom and pan to localStorage on user-driven change (without clobbering saved per-map viewport during map switches or initial auto-fit)
   useEffect(() => {
-    if (map?.id) {
+    if (!map?.id) return;
+    if (lastMapIdForSaveRef.current !== map.id) {
+      lastMapIdForSaveRef.current = map.id;
+      return;
+    }
+    if (pendingAutoFitMapIdRef.current === map.id) {
+      return;
+    }
+    const autoFitState = autoFitViewportRef.current;
+    if (
+      autoFitState &&
+      autoFitState.mapId === map.id &&
+      autoFitState.zoom === zoom &&
+      autoFitState.panX === pan.x &&
+      autoFitState.panY === pan.y
+    ) {
+      return;
+    }
+    autoFitViewportRef.current = null;
+    try {
       localStorage.setItem(`nettopo_map_zoom_${map.id}`, zoom.toString());
       localStorage.setItem(`nettopo_map_pan_${map.id}`, JSON.stringify(pan));
+    } catch {
+      // ignore storage errors
     }
   }, [zoom, pan, map.id]);
 
@@ -1448,11 +1523,6 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     }
   }, [token, activeNodePopoverId]);
 
-  const zoomRef = useRef(zoom);
-  zoomRef.current = zoom;
-  const panRef = useRef(pan);
-  panRef.current = pan;
-
   const isDraggingRef = useRef(false);
   isDraggingRef.current = Boolean(
     draggedNodeId || draggedNoteId || draggedWaypoint || dragStartRef.current || zoneInteraction || isPanningMap || isBoxSelecting
@@ -2167,7 +2237,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     }
   };
 
-  const handleFitToContent = () => {
+  const applyFitToContent = (isAutoFit = false) => {
     const cWidthNum = parseInt(cWidth, 10) || 3200;
     const cHeightNum = parseInt(cHeight, 10) || 2400;
 
@@ -2244,18 +2314,32 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     const scaleX = vWidth / bboxW;
     const scaleY = vHeight / bboxH;
     const fitZoom = Math.min(2.0, Math.max(0.15, Math.min(scaleX, scaleY) * 0.9));
+    const roundedZoom = Number(fitZoom.toFixed(2));
 
     const contentCenterX = (minX + maxX) / 2;
     const contentCenterY = (minY + maxY) / 2;
 
-    const targetPanX = Math.round((vWidth / (2 * fitZoom)) - contentCenterX);
-    const targetPanY = Math.round((vHeight / (2 * fitZoom)) - contentCenterY);
+    const targetPanX = Math.round((vWidth / (2 * roundedZoom)) - contentCenterX);
+    const targetPanY = Math.round((vHeight / (2 * roundedZoom)) - contentCenterY);
 
-    const clampedPan = clampPan({ x: targetPanX, y: targetPanY }, fitZoom);
+    const clampedPan = clampPan({ x: targetPanX, y: targetPanY }, roundedZoom);
 
-    setZoom(Number(fitZoom.toFixed(2)));
+    zoomRef.current = roundedZoom;
+    panRef.current = clampedPan;
+    if (isAutoFit) {
+      autoFitViewportRef.current = { mapId: map.id, zoom: roundedZoom, panX: clampedPan.x, panY: clampedPan.y };
+      pendingAutoFitMapIdRef.current = null;
+    } else {
+      autoFitViewportRef.current = null;
+      pendingAutoFitMapIdRef.current = null;
+    }
+
+    setZoom(roundedZoom);
     setPan(clampedPan);
   };
+  applyFitToContentRef.current = applyFitToContent;
+
+  const handleFitToContent = () => applyFitToContent(false);
 
   const handleCanvasMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0 && e.button !== 1) return;
@@ -3817,7 +3901,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           <button
             onClick={() => handleZoomChange(0.15)}
             className="p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
-            title={t.zoomIn}
+            title={`${t.zoomIn || 'Zoom in'} (Shift + +)`}
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -3825,7 +3909,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           <button
             onClick={() => handleZoomChange(-0.15)}
             className="p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
-            title={t.zoomOut}
+            title={`${t.zoomOut || 'Zoom out'} (Shift + -)`}
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -3833,9 +3917,9 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           <button
             onClick={handleFitToContent}
             className="p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
-            title={t.fitContent}
+            title={`${t.fitContent || 'Fit to view'} (F)`}
           >
-            <Search className="w-4 h-4" />
+            <Maximize className="w-4 h-4" />
           </button>
 
           <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0" />
@@ -6013,7 +6097,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                   <span className="h-3 w-px bg-slate-200 dark:bg-slate-700" />
                   <span className="inline-flex items-center gap-1">
                     <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[10px] text-slate-700 dark:text-slate-200">F</kbd>
-                    <span>{t.fitContent || 'Fit to Content'}</span>
+                    <span>{t.fitContent || 'Fit to view'}</span>
                   </span>
                   <span className="h-3 w-px bg-slate-200 dark:bg-slate-700" />
                   <span className="inline-flex items-center gap-1">

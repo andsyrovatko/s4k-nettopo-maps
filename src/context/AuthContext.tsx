@@ -19,6 +19,8 @@ interface AuthContextType {
   globalShowGreenIndicator: boolean;
   showGreenStatusIndicator: boolean;
   setShowGreenStatusIndicator: (show: boolean) => Promise<void>;
+  autoFitMapOnOpen: boolean;
+  setAutoFitMapOnOpen: (enabled: boolean) => void;
   globalSettings: GlobalSettings | null;
   saveDemoSettingsLocal: (nextSettings: GlobalSettings) => void;
   branding: BrandingConfig;
@@ -256,6 +258,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const saved = localStorage.getItem('nettopo_show_green_status');
     return saved === null ? true : saved !== 'false';
   });
+
+  // Auto-fit map on open (per-browser localStorage only, default: enabled)
+  const [autoFitMapOnOpen, setAutoFitMapOnOpenState] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('nettopo_auto_fit_map_on_open');
+      return saved === null ? true : saved !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const setAutoFitMapOnOpen = useCallback((enabled: boolean) => {
+    setAutoFitMapOnOpenState(enabled);
+    try {
+      localStorage.setItem('nettopo_auto_fit_map_on_open', String(enabled));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   // Fetch initial user and data
   const refreshData = useCallback(async (tokenOverride?: string) => {
@@ -801,6 +822,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         globalShowGreenIndicator,
         showGreenStatusIndicator,
         setShowGreenStatusIndicator,
+        autoFitMapOnOpen,
+        setAutoFitMapOnOpen,
         globalSettings,
         saveDemoSettingsLocal,
         branding,

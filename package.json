@@ -1,7 +1,7 @@
 {
   "name": "nettopo-maps",
   "private": true,
-  "version": "0.18.2-beta",
+  "version": "0.18.3-beta",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -42,5 +42,8 @@
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.3"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1"
   }
 }

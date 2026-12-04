@@ -13,7 +13,7 @@ import { WhatsNewModal } from './modals/WhatsNewModal';
 import { ReadmeModal } from './modals/ReadmeModal';
 import {
   RefreshCw, Sun, Moon, Monitor, Globe, ChevronDown, Check, User as UserIcon, LogOut,
-  Settings, Lock, Map, PanelLeft, Folder, Users, FileText, Layers, ShieldCheck, MoreVertical
+  Settings, Lock, Map, PanelLeft, Folder, Users, FileText, Layers, ShieldCheck, MoreVertical, Maximize
 } from 'lucide-react';
 
 const LANGUAGE_NATIVE_NAMES: Record<Language, string> = {
@@ -33,7 +33,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }) => {
-  const { user, language, enabledLanguages, theme, activeMap, logout, updatePreferences, refreshData, token, branding, canViewSettings, canViewLogs, canSyncDevices, canManageGroups, canManageUsers, globalShowGreenIndicator, showGreenStatusIndicator, setShowGreenStatusIndicator } = useAuth();
+  const { user, language, enabledLanguages, theme, activeMap, logout, updatePreferences, refreshData, token, branding, canViewSettings, canViewLogs, canSyncDevices, canManageGroups, canManageUsers, globalShowGreenIndicator, showGreenStatusIndicator, setShowGreenStatusIndicator, autoFitMapOnOpen, setAutoFitMapOnOpen } = useAuth();
   const t = getTranslation(language);
 
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -560,6 +560,40 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }
                     <span
                       className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
                         globalShowGreenIndicator && showGreenStatusIndicator ? 'translate-x-3' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAutoFitMapOnOpen(!autoFitMapOnOpen);
+                  }}
+                  title={t.autoFitMapOnOpenHint || 'Automatically fit the entire map to the viewport when opening or switching maps (saved per browser)'}
+                  className="px-3 py-2 flex items-center justify-between gap-2 select-none hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Maximize
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        autoFitMapOnOpen ? 'text-emerald-500 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'
+                      }`}
+                    />
+                    <span className="text-slate-700 dark:text-slate-300 leading-snug block">
+                      {t.autoFitMapOnOpen || 'Auto-fit map on open'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={autoFitMapOnOpen}
+                    className={`relative inline-flex h-4 w-7 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out cursor-pointer ${
+                      autoFitMapOnOpen ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                        autoFitMapOnOpen ? 'translate-x-3' : 'translate-x-0'
                       }`}
                     />
                   </button>

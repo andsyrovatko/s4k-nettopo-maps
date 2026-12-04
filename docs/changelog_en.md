@@ -1,5 +1,13 @@
 # NetTopo Maps — Changelog
 
+## v0.18.3-beta — 2026-12-04
+
+### Security (DOMPurify), Canvas Fit-to-View UX & Auto-Fit on Open
+- [SECURITY] **Pin Transitive `dompurify` to Patched `3.5.1` (`package.json`, `package-lock.json`)**: Identified `jspdf` (`^4.2.1`) as the direct dependency pulling in transitive optional dependency `dompurify` (`^3.3.1`, previously locked at `3.4.17`). Added `"overrides": { "dompurify": "^3.5.1" }` in `package.json` and regenerated `package-lock.json` so `dompurify` resolves to `3.5.1`, resolving GitHub Dependabot alert #1 (`DOMPurify: SAFE_FOR_TEMPLATES bypass`, Moderate, `GHSA-qm7q-q8h9-jg8q` / `CVE-2026-140391`).
+- [NEW] **Browser-Local "Auto-fit map on open" Toggle (`Header.tsx`, `AuthContext.tsx`, `NetworkMapCanvas.tsx`, `src/locales/*`)**: Added an **Auto-fit map on open** switch directly below **Show green status indicator** in the User Profile menu, persisted per browser in `localStorage` (`nettopo_auto_fit_map_on_open`, enabled by default). When enabled, opening or switching to a map automatically runs `fitToView` once nodes and canvas dimensions settle without overwriting saved per-map zoom/pan or re-triggering during background polling; when disabled, previously saved per-map zoom/pan is restored as before.
+- [IMPROVEMENT] **Fit-to-View Toolbar Icon & Shortcut Tooltips (`NetworkMapCanvas.tsx`, `src/locales/*`)**: Replaced the magnifying glass icon on the fit-all toolbar button with `Maximize`, renamed the button tooltip and bottom shortcut bar label to **Fit to view (F)** / **Вмістити все (F)** across all six UI languages (`EN`, `UA`, `RU`, `PL`, `ES`, `DE`), and added keyboard shortcut hints (`Shift + +`, `Shift + -`) to the adjacent zoom buttons.
+- [IMPROVEMENT] **Compatibility & Build Verification (`DownloadMapModal.tsx`)**: Verified `npm ci`, `npm audit` (0 vulnerabilities), TypeScript compilation (`tsc --noEmit`), and Vite/esbuild production bundling (`npm run build`), confirming full compatibility with PDF map export (`jspdf`).
+
 ## v0.18.2-beta — 2026-12-03
 
 ### Multi-Stage Docker Build (~250–300 MB), Non-Root `su-exec` Entrypoint & Changelog Moved to `docs/`
