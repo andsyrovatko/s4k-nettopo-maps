@@ -70,6 +70,27 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const DEMO_MAPS_STORAGE_KEY = 'nettopo_demo_maps';
 const DEMO_SETTINGS_STORAGE_KEY = 'nettopo_demo_settings';
+const DEMO_LAST_ACTIVITY_KEY = 'demo_last_activity_at';
+const DEMO_LAST_SEEN_KEY = 'demo_last_seen_at';
+const DEFAULT_DEMO_IDLE_TIMEOUT_MINUTES = 10;
+const DEFAULT_DEMO_TAB_CLOSE_TIMEOUT_MINUTES = 3;
+const DEMO_ACTIVITY_THROTTLE_MS = 10_000;
+const DEMO_CHECK_INTERVAL_MS = 15_000;
+
+function clearDemoSessionStorage() {
+  try {
+    localStorage.removeItem(DEMO_LAST_ACTIVITY_KEY);
+    localStorage.removeItem(DEMO_LAST_SEEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    sessionStorage.removeItem(DEMO_MAPS_STORAGE_KEY);
+    sessionStorage.removeItem(DEMO_SETTINGS_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function loadDemoMapsOverride(): Record<string, NetworkMap> {
   try {
@@ -145,12 +166,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     appSubtitle: '',
   });
   const [demoMode, setDemoMode] = useState<boolean>(false);
+  const [configLoaded, setConfigLoaded] = useState<boolean>(false);
+  const [demoIdleTimeoutMinutes, setDemoIdleTimeoutMinutes] = useState<number>(DEFAULT_DEMO_IDLE_TIMEOUT_MINUTES);
+  const [demoTabCloseTimeoutMinutes, setDemoTabCloseTimeoutMinutes] = useState<number>(DEFAULT_DEMO_TAB_CLOSE_TIMEOUT_MINUTES);
   const [githubUrl, setGithubUrl] = useState<string | null>(null);
   const [zabbixEnabled, setZabbixEnabled] = useState<boolean>(true);
   const [enabledLanguages, setEnabledLanguages] = useState<Language[]>([...SUPPORTED_LANGUAGES]);
   const [defaultLanguage, setDefaultLanguage] = useState<Language>('EN');
   const enabledLanguagesRef = useRef<Language[]>([...SUPPORTED_LANGUAGES]);
   const defaultLanguageRef = useRef<Language>('EN');
+  const tokenRef = useRef<string | null>(token);
+  tokenRef.current = token;
+  const demoModeRef = useRef<boolean>(demoMode);
+  demoModeRef.current = demoMode;
+  const lastDemoActivityWriteRef = useRef<number>(0);
   const [maps, setMaps] = useState<NetworkMap[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [mapCategories, setMapCategories] = useState<MapCategory[]>([]);
@@ -188,15 +217,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    fetch('/api/branding', { cache: 'no-store' })
+    fetch('/api/public-config', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && typeof data.appName === 'string') {
           const isDemo = Boolean(data.demoMode);
+          const idleMins =
+            typeof data.demoIdleTimeoutMinutes === 'number' && Number.isFinite(data.demoIdleTimeoutMinutes) && data.demoIdleTimeoutMinutes > 0
+              ? data.demoIdleTimeoutMinutes
+              : DEFAULT_DEMO_IDLE_TIMEOUT_MINUTES;
+          const tabCloseMins =
+            typeof data.demoTabCloseTimeoutMinutes === 'number' && Number.isFinite(data.demoTabCloseTimeoutMinutes) && data.demoTabCloseTimeoutMinutes > 0
+              ? data.demoTabCloseTimeoutMinutes
+              : DEFAULT_DEMO_TAB_CLOSE_TIMEOUT_MINUTES;
           const repoUrl = typeof data.githubUrl === 'string' && data.githubUrl.trim() ? data.githubUrl.trim() : null;
           const isZabbixEnabled = typeof data.zabbixEnabled === 'boolean' ? data.zabbixEnabled : true;
           const langCfg = applyLanguageConfig(data.enabledLanguages, data.defaultLanguage);
+
           setDemoMode(isDemo);
+          demoModeRef.current = isDemo;
+          setDemoIdleTimeoutMinutes(idleMins);
+          setDemoTabCloseTimeoutMinutes(tabCloseMins);
           setGithubUrl(repoUrl);
           setZabbixEnabled(isZabbixEnabled);
           setBranding({
@@ -204,14 +245,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             appShortName: data.appShortName || '',
             appSubtitle: data.appSubtitle || '',
             demoMode: isDemo,
+            demoIdleTimeoutMinutes: isDemo ? idleMins : undefined,
+            demoTabCloseTimeoutMinutes: isDemo ? tabCloseMins : undefined,
             githubUrl: repoUrl,
             zabbixEnabled: isZabbixEnabled,
             enabledLanguages: langCfg.enabled,
             defaultLanguage: langCfg.defaultLang,
           });
+
+          // Enforce tab-close and idle expiration BEFORE restoring saved demo session
+          if (isDemo) {
+            const savedToken = localStorage.getItem('nettopo_token');
+            if (savedToken) {
+              const now = Date.now();
+              const rawLastSeen = localStorage.getItem(DEMO_LAST_SEEN_KEY);
+              const lastSeen = rawLastSeen ? Number(rawLastSeen) : NaN;
+              const rawLastActivity = localStorage.getItem(DEMO_LAST_ACTIVITY_KEY);
+              const lastActivity = rawLastActivity ? Number(rawLastActivity) : NaN;
+
+              const expiredByTabClose =
+                Number.isFinite(lastSeen) && lastSeen > 0 && now - lastSeen > tabCloseMins * 60_000;
+              const expiredByIdle =
+                Number.isFinite(lastActivity) && lastActivity > 0 && now - lastActivity > idleMins * 60_000;
+
+              if (expiredByTabClose || expiredByIdle) {
+                fetch('/api/auth/logout', {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${savedToken}` }
+                }).catch(() => {});
+                localStorage.removeItem('nettopo_token');
+                clearDemoSessionStorage();
+                setToken(null);
+                setUser(null);
+              }
+            }
+          }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setConfigLoaded(true);
+      });
   }, [applyLanguageConfig]);
 
   useEffect(() => {
@@ -278,6 +352,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const logout = useCallback(() => {
+    const activeToken = tokenRef.current || localStorage.getItem('nettopo_token');
+    if (activeToken) {
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${activeToken}` }
+      }).catch(() => {});
+    }
+    setToken(null);
+    setUser(null);
+    setMaps([]);
+    setActiveMapState(null);
+    activeMapIdRef.current = null;
+    setDevices([]);
+    setGroups([]);
+    setMapCategories([]);
+    localStorage.removeItem('nettopo_token');
+    clearDemoSessionStorage();
+  }, []);
+
   // Fetch initial user and data
   const refreshData = useCallback(async (tokenOverride?: string) => {
     const activeToken = tokenOverride || token || localStorage.getItem('nettopo_token');
@@ -296,6 +390,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!meRes.ok) {
         setToken(null);
         localStorage.removeItem('nettopo_token');
+        clearDemoSessionStorage();
         setUser(null);
         setLoading(false);
         return;
@@ -306,6 +401,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const isDemo = typeof meData.demoMode === 'boolean' ? meData.demoMode : demoMode;
       if (typeof meData.demoMode === 'boolean') {
         setDemoMode(meData.demoMode);
+        demoModeRef.current = meData.demoMode;
+      }
+      if (typeof meData.demoIdleTimeoutMinutes === 'number' && Number.isFinite(meData.demoIdleTimeoutMinutes) && meData.demoIdleTimeoutMinutes > 0) {
+        setDemoIdleTimeoutMinutes(meData.demoIdleTimeoutMinutes);
+      }
+      if (typeof meData.demoTabCloseTimeoutMinutes === 'number' && Number.isFinite(meData.demoTabCloseTimeoutMinutes) && meData.demoTabCloseTimeoutMinutes > 0) {
+        setDemoTabCloseTimeoutMinutes(meData.demoTabCloseTimeoutMinutes);
       }
       if ('githubUrl' in meData) {
         setGithubUrl(typeof meData.githubUrl === 'string' && meData.githubUrl.trim() ? meData.githubUrl.trim() : null);
@@ -448,8 +550,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [token]);
 
   useEffect(() => {
+    if (!configLoaded) return;
     refreshData();
-  }, [refreshData]);
+  }, [configLoaded, refreshData]);
 
   // Persist activeMap changes to localStorage
   useEffect(() => {
@@ -484,7 +587,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
         cache: 'no-store'
       })
-        .then(res => (res.ok ? res.json() : null))
+        .then(res => {
+          if (res.status === 401) {
+            logout();
+            return null;
+          }
+          return res.ok ? res.json() : null;
+        })
         .then(data => {
           if (Array.isArray(data)) setDevices(data);
         })
@@ -505,7 +614,91 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.removeEventListener('focus', fetchDevices);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [token]);
+  }, [token, logout]);
+
+  // Enforce Demo Mode auto-logout on user inactivity and tab-close heartbeat
+  useEffect(() => {
+    if (!configLoaded || !demoMode || !user || !token) return;
+
+    const now = Date.now();
+    try {
+      const existingActivity = Number(localStorage.getItem(DEMO_LAST_ACTIVITY_KEY));
+      if (!Number.isFinite(existingActivity) || existingActivity <= 0) {
+        localStorage.setItem(DEMO_LAST_ACTIVITY_KEY, String(now));
+        lastDemoActivityWriteRef.current = now;
+      }
+      localStorage.setItem(DEMO_LAST_SEEN_KEY, String(now));
+    } catch {
+      // ignore storage errors
+    }
+
+    const recordActivity = () => {
+      const ts = Date.now();
+      if (ts - lastDemoActivityWriteRef.current < DEMO_ACTIVITY_THROTTLE_MS) return;
+      lastDemoActivityWriteRef.current = ts;
+      try {
+        localStorage.setItem(DEMO_LAST_ACTIVITY_KEY, String(ts));
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    const touchLastSeen = () => {
+      try {
+        if (!localStorage.getItem('nettopo_token')) return;
+        localStorage.setItem(DEMO_LAST_SEEN_KEY, String(Date.now()));
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'nettopo_token' && !e.newValue) {
+        setToken(null);
+        setUser(null);
+        setMaps([]);
+        setActiveMapState(null);
+        activeMapIdRef.current = null;
+        setDevices([]);
+        setGroups([]);
+        setMapCategories([]);
+      }
+    };
+
+    const activityEvents: (keyof WindowEventMap)[] = ['mousemove', 'mousedown', 'keydown', 'touchstart'];
+    activityEvents.forEach((evt) => window.addEventListener(evt, recordActivity, { passive: true }));
+    window.addEventListener('scroll', recordActivity, { passive: true, capture: true });
+    window.addEventListener('pagehide', touchLastSeen);
+    window.addEventListener('beforeunload', touchLastSeen);
+    window.addEventListener('storage', handleStorage);
+
+    const checkInterval = setInterval(() => {
+      const currentTs = Date.now();
+      touchLastSeen();
+      try {
+        const rawLastActivity = localStorage.getItem(DEMO_LAST_ACTIVITY_KEY);
+        const lastActivity = rawLastActivity ? Number(rawLastActivity) : NaN;
+        if (
+          Number.isFinite(lastActivity) &&
+          lastActivity > 0 &&
+          currentTs - lastActivity > demoIdleTimeoutMinutes * 60_000
+        ) {
+          logout();
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, DEMO_CHECK_INTERVAL_MS);
+
+    return () => {
+      clearInterval(checkInterval);
+      activityEvents.forEach((evt) => window.removeEventListener(evt, recordActivity));
+      window.removeEventListener('scroll', recordActivity, { capture: true });
+      window.removeEventListener('pagehide', touchLastSeen);
+      window.removeEventListener('beforeunload', touchLastSeen);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [configLoaded, demoMode, user, token, demoIdleTimeoutMinutes, logout]);
 
   const login = async (username: string, password: string) => {
     try {
@@ -550,6 +743,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       setToken(data.token);
       localStorage.setItem('nettopo_token', data.token);
+      if (demoModeRef.current) {
+        const loginTs = Date.now();
+        lastDemoActivityWriteRef.current = loginTs;
+        try {
+          localStorage.setItem(DEMO_LAST_ACTIVITY_KEY, String(loginTs));
+          localStorage.setItem(DEMO_LAST_SEEN_KEY, String(loginTs));
+        } catch {
+          // ignore storage errors
+        }
+      }
       setUser(data.user);
       if (data.user.language) {
         const resolvedUserLang = resolveAllowedLanguage(
@@ -575,23 +778,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       return { success: false, error: getTranslation(language).serverConnectionError };
     }
-  };
-
-  const logout = () => {
-    if (token) {
-      fetch('/api/auth/logout', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
-      }).catch(() => {});
-    }
-    setToken(null);
-    setUser(null);
-    setMaps([]);
-    setActiveMap(null);
-    setDevices([]);
-    setGroups([]);
-    setMapCategories([]);
-    localStorage.removeItem('nettopo_token');
   };
 
   const updateLocalMap = (updatedMap: NetworkMap) => {

@@ -65,6 +65,13 @@ import { migrateFromJsonIfNeeded } from './services/migrateFromJson';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DEMO_MODE = process.env.DEMO_MODE === 'true';
+function parsePositiveMinutes(raw: string | undefined, fallback: number): number {
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+const DEMO_IDLE_TIMEOUT_MINUTES = parsePositiveMinutes(process.env.DEMO_IDLE_TIMEOUT_MINUTES, 10);
+const DEMO_TAB_CLOSE_TIMEOUT_MINUTES = parsePositiveMinutes(process.env.DEMO_TAB_CLOSE_TIMEOUT_MINUTES, 3);
+const DEMO_IDLE_TIMEOUT_MS = DEMO_IDLE_TIMEOUT_MINUTES * 60_000;
 const BRAND_APP_NAME = DEMO_MODE
   ? (process.env.DEMO_APP_NAME?.trim() || 'NetTopo Maps')
   : (process.env.APP_NAME?.trim() || 'Topology Maps');
@@ -1823,8 +1830,8 @@ if (DEMO_MODE) {
 }
 
 // Public branding & config endpoints (non-authenticated so LoginPage can render configured brand & demo state)
-app.get('/api/branding', (_req, res) => {
-  res.json({
+function getPublicConfigPayload() {
+  return {
     appName: BRAND_APP_NAME,
     appShortName: BRAND_APP_SHORT_NAME,
     appSubtitle: BRAND_APP_SUBTITLE,
@@ -1834,21 +1841,23 @@ app.get('/api/branding', (_req, res) => {
     zabbixEnabled: ZABBIX_ENABLED,
     enabledLanguages: ENABLED_LANGUAGES,
     defaultLanguage: DEFAULT_LANGUAGE,
-  });
+    ...(DEMO_MODE ? {
+      demoIdleTimeoutMinutes: DEMO_IDLE_TIMEOUT_MINUTES,
+      demoTabCloseTimeoutMinutes: DEMO_TAB_CLOSE_TIMEOUT_MINUTES,
+    } : {}),
+  };
+}
+
+app.get('/api/branding', (_req, res) => {
+  res.json(getPublicConfigPayload());
 });
 
 app.get('/api/config', (_req, res) => {
-  res.json({
-    appName: BRAND_APP_NAME,
-    appShortName: BRAND_APP_SHORT_NAME,
-    appSubtitle: BRAND_APP_SUBTITLE,
-    version: VERSION,
-    demoMode: DEMO_MODE,
-    githubUrl: GITHUB_URL,
-    zabbixEnabled: ZABBIX_ENABLED,
-    enabledLanguages: ENABLED_LANGUAGES,
-    defaultLanguage: DEFAULT_LANGUAGE,
-  });
+  res.json(getPublicConfigPayload());
+});
+
+app.get('/api/public-config', (_req, res) => {
+  res.json(getPublicConfigPayload());
 });
 
 // Serve uploaded background images with security headers (disabled in DEMO_MODE)
@@ -1991,6 +2000,25 @@ function sendApiError(res: express.Response, status: number, code: string, fallb
   return res.status(status).json({ code, error: fallbackMessage, ...(extra || {}) });
 }
 
+function isBackgroundPollingRequest(req: express.Request): boolean {
+  if (req.headers['x-background-poll'] === '1' || req.headers['x-background-poll'] === 'true') {
+    return true;
+  }
+  if (req.method === 'GET') {
+    const reqPath = req.path || '';
+    if (
+      reqPath === '/api/status' ||
+      reqPath === '/api/ping-status' ||
+      reqPath === '/api/ports-status' ||
+      reqPath.startsWith('/api/ports-status/') ||
+      /^\/api\/maps\/[^/]+$/.test(reqPath)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function authenticateUser(req: express.Request, res: express.Response, next: express.NextFunction) {
   let token = '';
   const authHeader = req.headers.authorization;
@@ -2029,10 +2057,13 @@ function authenticateUser(req: express.Request, res: express.Response, next: exp
   // 3. Idle-based session timeout evaluation against lastActivityAt
   const now = Date.now();
   const lifetimeStr = userInDb.sessionLifetime ?? session.user.sessionLifetime ?? '';
-  const lifetimeMs = lifetimeStr ? parseSessionLifetime(lifetimeStr) : null;
+  const userLifetimeMs = lifetimeStr ? parseSessionLifetime(lifetimeStr) : null;
+  const effectiveLifetimeMs = DEMO_MODE
+    ? (userLifetimeMs !== null && userLifetimeMs > 0 ? Math.min(userLifetimeMs, DEMO_IDLE_TIMEOUT_MS) : DEMO_IDLE_TIMEOUT_MS)
+    : userLifetimeMs;
   const lastActivityAt = session.lastActivityAt || session.createdAt || now;
-  const isExpiredByIdle = lifetimeMs !== null && lifetimeMs > 0 && now - lastActivityAt > lifetimeMs;
-  const isLegacyExpired = lifetimeMs === null && session.expiresAt !== null && now > session.expiresAt;
+  const isExpiredByIdle = effectiveLifetimeMs !== null && effectiveLifetimeMs > 0 && now - lastActivityAt > effectiveLifetimeMs;
+  const isLegacyExpired = effectiveLifetimeMs === null && session.expiresAt !== null && now > session.expiresAt;
 
   if (isExpiredByIdle || isLegacyExpired) {
     activeSessions.delete(token);
@@ -2040,17 +2071,16 @@ function authenticateUser(req: express.Request, res: express.Response, next: exp
     appendLog('auth', 'warn', `Session expired for user: ${session.user.username}`, session.user.username, {
       login: session.user.username,
       ip,
-      reason: 'Session expired',
-      sessionDuration: lifetimeStr || '-'
+      reason: DEMO_MODE ? 'Demo idle session expired' : 'Session expired',
+      sessionDuration: DEMO_MODE ? `${DEMO_IDLE_TIMEOUT_MINUTES}m` : (lifetimeStr || '-')
     });
     return sendApiError(res, 401, 'ERR_SESSION_INVALID', 'Unauthorized: session expired or invalid');
   }
 
   // Update lastActivityAt only on explicit user actions (exclude silent background polls)
-  const isBackgroundPoll = req.headers['x-background-poll'] === '1' || req.headers['x-background-poll'] === 'true';
-  if (!isBackgroundPoll) {
+  if (!isBackgroundPollingRequest(req)) {
     session.lastActivityAt = now;
-    session.expiresAt = lifetimeMs !== null && lifetimeMs > 0 ? now + lifetimeMs : null;
+    session.expiresAt = effectiveLifetimeMs !== null && effectiveLifetimeMs > 0 ? now + effectiveLifetimeMs : null;
     scheduleSaveSessions();
   }
 
@@ -2542,11 +2572,12 @@ app.post('/api/auth/login', async (req, res) => {
 
   const now = Date.now();
   let expiresAt: number | null = null;
-  if (user.sessionLifetime) {
-    const ms = parseSessionLifetime(user.sessionLifetime);
-    if (ms !== null) {
-      expiresAt = now + ms;
-    }
+  const userLifetimeMs = user.sessionLifetime ? parseSessionLifetime(user.sessionLifetime) : null;
+  const effectiveLoginLifetimeMs = DEMO_MODE
+    ? (userLifetimeMs !== null && userLifetimeMs > 0 ? Math.min(userLifetimeMs, DEMO_IDLE_TIMEOUT_MS) : DEMO_IDLE_TIMEOUT_MS)
+    : userLifetimeMs;
+  if (effectiveLoginLifetimeMs !== null && effectiveLoginLifetimeMs > 0) {
+    expiresAt = now + effectiveLoginLifetimeMs;
   }
 
   activeSessions.set(token, {
@@ -2605,6 +2636,10 @@ app.get('/api/auth/me', authenticateUser, (req, res) => {
     zabbixEnabled: ZABBIX_ENABLED,
     enabledLanguages: ENABLED_LANGUAGES,
     defaultLanguage: DEFAULT_LANGUAGE,
+    ...(DEMO_MODE ? {
+      demoIdleTimeoutMinutes: DEMO_IDLE_TIMEOUT_MINUTES,
+      demoTabCloseTimeoutMinutes: DEMO_TAB_CLOSE_TIMEOUT_MINUTES,
+    } : {}),
   });
 });
 

@@ -4,6 +4,7 @@ import { getTranslation } from '../i18n';
 import { VERSION } from '../version';
 import { WhatsNewModal } from './modals/WhatsNewModal';
 import { Lock, User, ShieldCheck, Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { DemoBanner } from './DemoBanner';
 
 export const LoginPage: React.FC = () => {
   const { login, language, branding, demoMode, githubUrl } = useAuth();
@@ -71,25 +72,11 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-[#0f172a] text-slate-100 flex flex-col relative overflow-hidden">
       {demoMode && (
-        <div
-          role="status"
-          className="w-full shrink-0 bg-amber-500/15 border-b border-amber-500/30 text-amber-200 px-3 py-1.5 text-[11px] font-medium flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center relative z-20"
-        >
-          <div className="flex items-center justify-center gap-1.5">
-            <Eye className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>{t.demoModeBanner || 'Live Demo Mode — Sandbox environment. Changes are saved locally for this session only.'}</span>
-          </div>
-          {githubUrl && (
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="sm:absolute sm:right-3 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-100 hover:underline whitespace-nowrap"
-            >
-              <span>View on GitHub ↗</span>
-            </a>
-          )}
-        </div>
+        <DemoBanner
+          text={t.demoModeBanner || 'Live Demo Mode — Sandbox environment. Changes are saved locally for this session only.'}
+          githubUrl={githubUrl}
+          className="z-20"
+        />
       )}
       <div className="flex-1 flex flex-col items-center justify-center p-4 relative">
       {/* Subtle background glow */}

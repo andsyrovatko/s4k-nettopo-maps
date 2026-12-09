@@ -3967,7 +3967,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           <div className="flex items-center gap-1.5 xl:gap-2 ml-auto shrink-0">
             {!isLocked && (
               <>
-                {/* Add Element Dropdown (Portaled so toolbar overflow never clips it) */}
+                {/* Place Element Dropdown (Portaled so toolbar overflow never clips it) */}
                 <div className="relative" ref={addMenuRef}>
                   <button
                     ref={addMenuButtonRef}
@@ -3975,7 +3975,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                       e.stopPropagation();
                       const rect = addMenuButtonRef.current?.getBoundingClientRect();
                       if (rect) {
-                        const menuWidth = 208;
+                        const menuWidth = 224;
                         setAddMenuPos({
                           top: rect.bottom + 6,
                           left: Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)),
@@ -3983,11 +3983,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                       }
                       setIsAddMenuOpen(prev => !prev);
                     }}
-                    title={t.addElement || 'Додати елемент'}
+                    title={t.placeElementTooltip || 'Place existing equipment from the database or a diagram element onto the current map'}
                     className="flex items-center gap-1.5 px-2 xl:px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-indigo-500/20 transition-all shrink-0 whitespace-nowrap cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>{t.addElement || 'Додати елемент'}</span>
+                    <span>{t.placeElement || 'Place'}</span>
                     <ChevronDown className="w-3 h-3 ml-0.5 opacity-80" />
                   </button>
 
@@ -3995,8 +3995,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                     <div
                       ref={addMenuPortalRef}
                       style={{ position: 'fixed', top: addMenuPos.top, left: addMenuPos.left }}
-                      className="w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl py-1.5 z-[250]"
+                      className="w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl py-1.5 z-[250]"
                     >
+                      <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 select-none">
+                        {t.placeSectionFromDb || 'From Database'}
+                      </div>
                       <button
                         onClick={() => {
                           setIsAddMenuOpen(false);
@@ -4006,7 +4009,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         className="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                        <span>{t.addDevice}</span>
+                        <span>{t.placeItemDevice || 'Device'}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -4017,7 +4020,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         className="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <Zap className="w-3.5 h-3.5 text-amber-500" />
-                        <span>{t.addUps || 'Add UPS'}</span>
+                        <span>{t.placeItemUps || 'UPS'}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -4028,7 +4031,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         className="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <GitBranch className="w-3.5 h-3.5 text-sky-500" />
-                        <span>{t.addGponOptic || 'Add GPON / Passive Optic'}</span>
+                        <span>{t.placeItemGponOptic || 'GPON / Optic'}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -4039,8 +4042,12 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         className="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-teal-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <UserCheck className="w-3.5 h-3.5 text-teal-500" />
-                        <span>{t.addCustomerToMapMenu || 'Add Customer'}</span>
+                        <span>{t.placeItemCustomer || 'Customer'}</span>
                       </button>
+                      <div className="my-1.5 border-t border-slate-200 dark:border-slate-800" />
+                      <div className="px-3 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 select-none">
+                        {t.placeSectionDiagram || 'Diagram Elements'}
+                      </div>
                       <button
                         onClick={() => {
                           setIsAddMenuOpen(false);
@@ -4050,7 +4057,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         className="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <Network className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>{t.addLink}</span>
+                        <span>{t.placeItemConnection || 'Connection'}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -4061,7 +4068,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         className="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-purple-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <StickyNote className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                        <span>{t.addNote}</span>
+                        <span>{t.placeItemNote || 'Note'}</span>
                       </button>
                       <button
                         onClick={() => {
@@ -4093,7 +4100,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         className="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <SquareDashed className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                        <span>{t.addZone || 'Add Zone / Frame'}</span>
+                        <span>{t.placeItemZone || 'Zone / Frame'}</span>
                       </button>
                     </div>,
                     document.body

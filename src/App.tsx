@@ -5,7 +5,8 @@ import { Sidebar } from './components/Sidebar';
 import { NetworkMapCanvas } from './components/NetworkMapCanvas';
 import { LoginPage } from './components/LoginPage';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { Map, Loader2, Eye } from 'lucide-react';
+import { Map, Loader2 } from 'lucide-react';
+import { DemoBanner } from './components/DemoBanner';
 import { getTranslation } from './i18n';
 import { checkIsMobileViewport } from './utils/useIsMobile';
 import { Device } from './types';
@@ -110,25 +111,11 @@ const MainLayout: React.FC = () => {
   return (
     <div className="h-screen h-[100dvh] max-h-screen max-h-[100dvh] w-full flex flex-col bg-slate-100 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 overflow-hidden font-sans">
       {demoMode && (
-        <div
-          role="status"
-          className="relative w-full shrink-0 bg-amber-500/15 dark:bg-amber-500/15 border-b border-amber-500/30 text-amber-900 dark:text-amber-200 px-3 py-1 text-[11px] font-medium flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center z-40"
-        >
-          <div className="flex items-center justify-center gap-1.5">
-            <Eye className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>{t.demoModeBanner || 'Live Demo Mode — Sandbox environment. Changes are saved locally for this session only.'}</span>
-          </div>
-          {githubUrl && (
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="sm:absolute sm:right-3 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-100 hover:underline whitespace-nowrap"
-            >
-              <span>View on GitHub ↗</span>
-            </a>
-          )}
-        </div>
+        <DemoBanner
+          text={t.demoModeBanner || 'Live Demo Mode — Sandbox environment. Changes are saved locally for this session only.'}
+          githubUrl={githubUrl}
+          className="z-40"
+        />
       )}
       <Header
         isSidebarOpen={isSidebarOpen}

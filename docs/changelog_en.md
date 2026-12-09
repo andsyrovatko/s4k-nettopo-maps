@@ -1,5 +1,14 @@
 # NetTopo Maps — Changelog
 
+## v1.0.0-rc.1 — 2026-12-09
+
+### Map Placement vs. Global Database Creation UX Clarity & Release Candidate Milestone
+- [IMPROVEMENT] **Canvas Toolbar "Place" Button & Two-Section Dropdown (`NetworkMapCanvas.tsx`, `src/locales/*`)**: Renamed the top canvas toolbar button from `+ Add Element` to `+ Place` (localized across `EN`, `UA`, `RU`, `PL`, `DE`, `ES`) with an explanatory tooltip, removed repetitive verb prefixes from menu items, and grouped the dropdown into two subtly divided sections: **From Database** (`Device`, `UPS`, `GPON / Optic`, `Customer`) and **Diagram Elements** (`Connection`, `Note`, `Zone / Frame`).
+- [IMPROVEMENT] **Sidebar Global Equipment Database Clarity & "New / Create" Menu (`Sidebar.tsx`, `src/locales/*`)**: Updated the **Devices** tab tooltip across all six locales to clarify that it represents the global equipment database and supports drag-and-drop placement onto maps; renamed the sidebar `+ Add` button to `+ New` (`Створити` / `Создать` / `Utwórz` / `Erstellen` / `Crear`) with a tooltip explaining that new records are created in the global database without being placed on the active map automatically, and updated all four dropdown items to explicit "Create …" wording.
+- [IMPROVEMENT] **Release Candidate Milestone (`src/version.ts`, `package.json`, `package-lock.json`, `README.md`, `README_UK.md`)**: Promoted version from `v0.18.3-beta` to `v1.0.0-rc.1` across application metadata, lockfile, and documentation.
+- [IMPROVEMENT] **NetTopo Style Demo Mode Banner (`DemoBanner.tsx`, `LoginPage.tsx`, `App.tsx`)**: Restyled the top Demo Mode banner across both the Login screen and main app header with a `min-h-[38px]` dark amber-brown bar (`bg-[#3a220a]`), `AlertTriangle` icon, centered readable text, and a compact bordered right-side `GitHub` button with an inline Octocat icon.
+- [NEW] **Enforced Demo Mode Auto-Logout on Inactivity & Tab Close (`AuthContext.tsx`, `server.ts`, `.env.example`)**: Added configurable `DEMO_IDLE_TIMEOUT_MINUTES` (default `10`) and `DEMO_TAB_CLOSE_TIMEOUT_MINUTES` (default `3`) exposed via `/api/public-config` when `DEMO_MODE=true`. Implemented client-side throttled user interaction tracking (`demo_last_activity_at`), a 15s tab-close heartbeat (`demo_last_seen_at`) checked before restoring saved sessions on boot, and backend idle session expiration excluding silent background polling requests (`/api/maps/:id`, `/api/status`, `/api/ping-status`, `/api/ports-status/*`).
+
 ## v0.18.3-beta — 2026-12-04
 
 ### Security (DOMPurify), Canvas Fit-to-View UX & Auto-Fit on Open

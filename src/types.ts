@@ -35,6 +35,8 @@ export interface BrandingConfig {
   appShortName: string;
   appSubtitle: string;
   demoMode?: boolean;
+  demoIdleTimeoutMinutes?: number;
+  demoTabCloseTimeoutMinutes?: number;
   githubUrl?: string | null;
   zabbixEnabled?: boolean;
   enabledLanguages?: Language[];
