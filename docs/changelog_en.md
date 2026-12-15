@@ -1,5 +1,12 @@
 # NetTopo Maps — Changelog
 
+## v1.0.0-rc.2 — 2026-12-14
+
+### Per-User Overlap Highlight Toggle & Canvas Info Bar Settings Hint
+- [NEW] **Per-User "Highlight overlapping elements" Toggle (`Header.tsx`, `AuthContext.tsx`, `NetworkMapCanvas.tsx`, `server.ts`, `src/types.ts`, `src/locales/*`)**: Added a **Highlight overlapping elements** switch to the user profile dropdown menu alongside **Show green status indicator** and **Auto-fit map on open** (enabled by default). The preference is scoped per logged-in user (`trifle_maps_highlight_overlaps_${userKey}` in `localStorage`) and synced with `/api/auth/preferences` so it persists across sessions without leaking across accounts; when disabled, overlap warning borders/glow on overlapping hosts and notes are suppressed for that user.
+- [IMPROVEMENT] **Canvas Info Bar User Settings Hint (`NetworkMapCanvas.tsx`, `src/locales/*`)**: Appended a localized note to the bottom canvas info bar across all six locales (`UA`, `EN`, `RU`, `PL`, `DE`, `ES`) explaining that personal view settings (overlap highlighting, auto-fit) can be changed in the top-right user menu.
+- [IMPROVEMENT] **Release Candidate Update (`src/version.ts`, `package.json`, `package-lock.json`, `README.md`, `README_UK.md`)**: Bumped version from `v1.0.0-rc.1` to `v1.0.0-rc.2`.
+
 ## v1.0.0-rc.1 — 2026-12-09
 
 ### Map Placement vs. Global Database Creation UX Clarity & Release Candidate Milestone

@@ -72,6 +72,7 @@ export interface User {
   disableAccountLockout?: boolean;
   hideSelectionHint?: boolean;
   showGreenStatusIndicator?: boolean;
+  highlightOverlaps?: boolean;
   isOnline?: boolean;
   activeSessionsCount?: number;
   sessions?: UserSessionInfo[];

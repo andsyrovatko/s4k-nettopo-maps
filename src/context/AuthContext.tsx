@@ -21,6 +21,8 @@ interface AuthContextType {
   setShowGreenStatusIndicator: (show: boolean) => Promise<void>;
   autoFitMapOnOpen: boolean;
   setAutoFitMapOnOpen: (enabled: boolean) => void;
+  highlightOverlaps: boolean;
+  setHighlightOverlaps: (enabled: boolean) => Promise<void>;
   globalSettings: GlobalSettings | null;
   saveDemoSettingsLocal: (nextSettings: GlobalSettings) => void;
   branding: BrandingConfig;
@@ -352,6 +354,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const getHighlightOverlapsStorageKey = useCallback((targetUser?: Pick<User, 'id' | 'username'> | null) => {
+    const userKey = targetUser?.id || targetUser?.username;
+    return userKey ? `trifle_maps_highlight_overlaps_${userKey}` : null;
+  }, []);
+
+  // Overlap highlighting on map canvas (per-user localStorage + backend sync, default: enabled)
+  const [highlightOverlaps, setHighlightOverlapsState] = useState<boolean>(true);
+
+  const syncHighlightOverlapsForUser = useCallback((targetUser: User | null | undefined) => {
+    const storageKey = getHighlightOverlapsStorageKey(targetUser);
+    if (targetUser && typeof targetUser.highlightOverlaps === 'boolean') {
+      setHighlightOverlapsState(targetUser.highlightOverlaps);
+      if (storageKey) {
+        try {
+          localStorage.setItem(storageKey, String(targetUser.highlightOverlaps));
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return;
+    }
+    if (storageKey) {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        setHighlightOverlapsState(saved === null ? true : saved !== 'false');
+        return;
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setHighlightOverlapsState(true);
+  }, [getHighlightOverlapsStorageKey]);
+
   const logout = useCallback(() => {
     const activeToken = tokenRef.current || localStorage.getItem('nettopo_token');
     if (activeToken) {
@@ -368,6 +403,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setDevices([]);
     setGroups([]);
     setMapCategories([]);
+    setHighlightOverlapsState(true);
     localStorage.removeItem('nettopo_token');
     clearDemoSessionStorage();
   }, []);
@@ -440,6 +476,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setShowGreenStatusIndicatorState(meData.user.showGreenStatusIndicator);
         localStorage.setItem('nettopo_show_green_status', String(meData.user.showGreenStatusIndicator));
       }
+      syncHighlightOverlapsForUser(meData.user);
 
       // Fetch Maps, Groups, Map Categories, Devices
       const [mapsRes, groupsRes, categoriesRes, devicesRes] = await Promise.all([
@@ -772,6 +809,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setShowGreenStatusIndicatorState(data.user.showGreenStatusIndicator);
         localStorage.setItem('nettopo_show_green_status', String(data.user.showGreenStatusIndicator));
       }
+      syncHighlightOverlapsForUser(data.user);
 
       await refreshData(data.token);
       return { success: true };
@@ -823,7 +861,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             theme: updatedTheme,
             language: updatedLang,
             hideSelectionHint: typeof hideSelectionHint === 'boolean' ? hideSelectionHint : user.hideSelectionHint,
-            showGreenStatusIndicator
+            showGreenStatusIndicator,
+            highlightOverlaps
           })
         });
         if (res.ok) {
@@ -854,7 +893,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             theme,
             language,
             hideSelectionHint: user.hideSelectionHint,
-            showGreenStatusIndicator: show
+            showGreenStatusIndicator: show,
+            highlightOverlaps
           })
         });
         if (res.ok) {
@@ -865,6 +905,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch (err) {
         console.error('Failed saving green status indicator preference to backend:', err);
+      }
+    }
+  };
+
+  const setHighlightOverlaps = async (enabled: boolean) => {
+    setHighlightOverlapsState(enabled);
+    const storageKey = getHighlightOverlapsStorageKey(user);
+    if (storageKey) {
+      try {
+        localStorage.setItem(storageKey, String(enabled));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    if (token && user && !demoMode) {
+      try {
+        const res = await fetch('/api/auth/preferences', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            theme,
+            language,
+            hideSelectionHint: user.hideSelectionHint,
+            showGreenStatusIndicator,
+            highlightOverlaps: enabled
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user) {
+            setUser(data.user);
+          }
+        }
+      } catch (err) {
+        console.error('Failed saving overlap highlight preference to backend:', err);
       }
     }
   };
@@ -1010,6 +1089,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setShowGreenStatusIndicator,
         autoFitMapOnOpen,
         setAutoFitMapOnOpen,
+        highlightOverlaps,
+        setHighlightOverlaps,
         globalSettings,
         saveDemoSettingsLocal,
         branding,

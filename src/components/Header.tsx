@@ -33,7 +33,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }) => {
-  const { user, language, enabledLanguages, theme, activeMap, logout, updatePreferences, refreshData, token, branding, canViewSettings, canViewLogs, canSyncDevices, canManageGroups, canManageUsers, globalShowGreenIndicator, showGreenStatusIndicator, setShowGreenStatusIndicator, autoFitMapOnOpen, setAutoFitMapOnOpen } = useAuth();
+  const { user, language, enabledLanguages, theme, activeMap, logout, updatePreferences, refreshData, token, branding, canViewSettings, canViewLogs, canSyncDevices, canManageGroups, canManageUsers, globalShowGreenIndicator, showGreenStatusIndicator, setShowGreenStatusIndicator, autoFitMapOnOpen, setAutoFitMapOnOpen, highlightOverlaps, setHighlightOverlaps } = useAuth();
   const t = getTranslation(language);
 
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -594,6 +594,40 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }
                     <span
                       className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
                         autoFitMapOnOpen ? 'translate-x-3' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHighlightOverlaps(!highlightOverlaps);
+                  }}
+                  title={t.highlightOverlapsHint || t.highlightOverlaps || 'Highlight overlapping elements'}
+                  className="px-3 py-2 flex items-center justify-between gap-2 select-none hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Layers
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        highlightOverlaps ? 'text-amber-500 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'
+                      }`}
+                    />
+                    <span className="text-slate-700 dark:text-slate-300 leading-snug block">
+                      {t.highlightOverlaps || 'Highlight overlapping elements'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={highlightOverlaps}
+                    className={`relative inline-flex h-4 w-7 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out cursor-pointer ${
+                      highlightOverlaps ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                        highlightOverlaps ? 'translate-x-3' : 'translate-x-0'
                       }`}
                     />
                   </button>

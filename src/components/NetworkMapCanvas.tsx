@@ -104,7 +104,7 @@ interface NetworkMapCanvasProps {
 }
 
 export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit, onUpdateMap: onUpdateMapProp, onRegisterBatchAdd }) => {
-  const { user, language, devices, setDevices, canEditMap, getEffectiveCategoryAccess, token, globalSettings, theme, updatePreferences, globalShowGreenIndicator, showGreenStatusIndicator, autoFitMapOnOpen, refreshData, demoMode, zabbixEnabled } = useAuth();
+  const { user, language, devices, setDevices, canEditMap, getEffectiveCategoryAccess, token, globalSettings, theme, updatePreferences, globalShowGreenIndicator, showGreenStatusIndicator, autoFitMapOnOpen, highlightOverlaps, refreshData, demoMode, zabbixEnabled } = useAuth();
   const autoFitMapOnOpenRef = useRef(autoFitMapOnOpen);
   autoFitMapOnOpenRef.current = autoFitMapOnOpen;
   const shouldShowGreenDot = globalShowGreenIndicator && showGreenStatusIndicator;
@@ -4761,7 +4761,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               const renderX = nPos.x + nPos.shiftX;
               const renderY = nPos.y + nPos.shiftY;
 
-              const isOverlapped = isNoteOverlapped(note);
+              const isOverlapped = highlightOverlaps && isNoteOverlapped(note);
               const isNoteSelected = isSelected('note', note.id);
               const isDynamic = !!note.isDynamicSize;
               const lines = (note.text || '').split(/\\n|\n/);
@@ -4874,7 +4874,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
             const isActivePopover = activeNodePopoverId === node.id && selectedObjectKeys.length <= 1;
             const isNodeSelected = isSelected('node', node.id);
             const displayName = getNodeDisplayName(node);
-            const isOverlapped = isNodeOverlapped(node);
+            const isOverlapped = highlightOverlaps && isNodeOverlapped(node);
 
             const q = mapSearchQuery.trim().toLowerCase();
             const isMatchedBySearch = q !== '' && (
@@ -6120,6 +6120,9 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                     <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[10px] text-slate-700 dark:text-slate-200">+/-</kbd>
                     <span>{t.zoomHint || 'Zoom'}</span>
                   </span>
+                </div>
+                <div className="text-[10px] leading-snug text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+                  {t.userMenuSettingsHint || 'Some view settings (overlap highlight, auto-fit) can be changed in the menu by clicking your name in the top-right corner.'}
                 </div>
               </div>
               <button

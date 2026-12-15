@@ -2702,10 +2702,10 @@ app.post('/api/auth/change-password', authenticateUser, (req, res) => {
   res.json({ success: true, code: 'PASSWORD_CHANGED_SUCCESS', message: 'Password changed successfully' });
 });
 
-// Update user preferences (theme, language, hint collapse, status indicator)
+// Update user preferences (theme, language, hint collapse, status indicator, overlap highlight)
 app.put('/api/auth/preferences', authenticateUser, (req, res) => {
   const user = (req as any).currentUser as User;
-  const { theme, language, hideSelectionHint, showGreenStatusIndicator } = req.body;
+  const { theme, language, hideSelectionHint, showGreenStatusIndicator, highlightOverlaps } = req.body;
 
   const dbUser = db.users.find((u) => u.id === user.id);
   if (dbUser) {
@@ -2718,6 +2718,7 @@ app.put('/api/auth/preferences', authenticateUser, (req, res) => {
     }
     if (typeof hideSelectionHint === 'boolean') dbUser.hideSelectionHint = hideSelectionHint;
     if (typeof showGreenStatusIndicator === 'boolean') dbUser.showGreenStatusIndicator = showGreenStatusIndicator;
+    if (typeof highlightOverlaps === 'boolean') dbUser.highlightOverlaps = highlightOverlaps;
     saveDb();
     
     const token = req.headers.authorization!.replace('Bearer ', '');
