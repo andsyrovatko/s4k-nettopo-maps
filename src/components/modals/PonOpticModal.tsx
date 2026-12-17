@@ -237,19 +237,20 @@ export const PonOpticModal: React.FC<PonOpticModalProps> = ({
   const previewLabel = label.trim() || buildDefaultPonLabel(ponElementType, ponSplitRatio);
 
   const modalContent = (
-    <div className="fixed inset-0 z-[310] flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-[95vw] sm:w-full max-w-lg mx-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-sky-50/70 dark:bg-sky-950/20 shrink-0">
-          <div className="flex items-center gap-2 font-bold text-sm text-sky-600 dark:text-sky-400">
-            <GitBranch className="w-4 h-4" />
-            <span>{isEdit ? `${t.edit}: ${t.catGponOptic || 'GPON / Passive Optic'}` : (t.addGponOptic || 'Add GPON / Passive Optic')}</span>
+    <div className="fixed inset-0 z-[310] flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 select-text">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-sky-50/70 dark:bg-sky-950/20 shrink-0">
+          <div className="flex items-center gap-2 font-bold text-sm text-sky-600 dark:text-sky-400 min-w-0">
+            <GitBranch className="w-4 h-4 shrink-0" />
+            <span className="truncate">{isEdit ? `${t.edit}: ${t.catGponOptic || 'GPON / Passive Optic'}` : (t.addGponOptic || 'Add GPON / Passive Optic')}</span>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer">
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form ref={modalBodyRef} onSubmit={handleSubmit} noValidate className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-4">
           {error && (
             <div ref={errorBannerRef} className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs rounded-lg">
               {error}
@@ -261,7 +262,7 @@ export const PonOpticModal: React.FC<PonOpticModalProps> = ({
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               {t.ponElementType || 'Element Type'}
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {([
                 { id: 'splitter', label: t.ponSplitter || 'Splitter' },
                 { id: 'pon_box', label: t.ponBox || 'PON-BOX' },
@@ -431,8 +432,10 @@ export const PonOpticModal: React.FC<PonOpticModalProps> = ({
             />
           </div>
 
+          </div>
+
           {/* Footer */}
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="px-4 sm:px-5 py-3 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 shrink-0">
             {confirmDelete ? (
               <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

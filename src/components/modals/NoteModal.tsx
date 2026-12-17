@@ -2,8 +2,28 @@ import React, { useState, useEffect, useRef } from 'react';
 import { VisualNote } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { getTranslation } from '../../i18n';
-import { X, StickyNote, Trash2, Smile, CornerDownLeft, Maximize2, Minimize2, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
-import { formatNoteLineBreaks } from '../../utils/noteUtils';
+import {
+  X,
+  StickyNote,
+  Trash2,
+  Smile,
+  CornerDownLeft,
+  Maximize2,
+  Minimize2,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Lock,
+  RotateCcw,
+} from 'lucide-react';
+import {
+  formatNoteLineBreaks,
+  getAutoNoteTextColor,
+  hasCustomNoteSize,
+  NOTE_COLOR_PRESETS,
+  NOTE_DEFAULT_BG,
+  resolveNoteColors,
+} from '../../utils/noteUtils';
 import { EmojiPickerModal } from '../common/EmojiPickerModal';
 
 interface NoteModalProps {
@@ -19,11 +39,13 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
   const t = getTranslation(language);
 
   const [text, setText] = useState('');
-  const [bgColor, setBgColor] = useState('#3076df');
+  const [bgColor, setBgColor] = useState(NOTE_DEFAULT_BG);
   const [textColor, setTextColor] = useState('auto');
   const [fontSize, setFontSize] = useState<number>(15);
   const [textAlign, setTextAlign] = useState<'left' | 'center' | 'right'>('left');
   const [isDynamicSize, setIsDynamicSize] = useState<boolean>(false);
+  const [sizeLocked, setSizeLocked] = useState<boolean>(false);
+  const [resetToAutoSize, setResetToAutoSize] = useState<boolean>(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
   const [isWide, setIsWide] = useState(false);
@@ -33,19 +55,23 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
   useEffect(() => {
     if (noteToEdit) {
       setText(noteToEdit.text);
-      setBgColor(noteToEdit.bgColor || '#3076df');
+      setBgColor(noteToEdit.bgColor || NOTE_DEFAULT_BG);
       setTextColor(noteToEdit.textColor || 'auto');
       setFontSize(noteToEdit.fontSize || 15);
       setTextAlign(noteToEdit.textAlign || 'left');
       setIsDynamicSize(!!noteToEdit.isDynamicSize);
+      setSizeLocked(!!noteToEdit.sizeLocked);
+      setResetToAutoSize(false);
       setIsWide(noteToEdit.text.split('\n').length > 3 || noteToEdit.text.length > 80);
     } else {
       setText('');
-      setBgColor('#3076df');
+      setBgColor(NOTE_DEFAULT_BG);
       setTextColor('auto');
       setFontSize(15);
       setTextAlign('left');
       setIsDynamicSize(false);
+      setSizeLocked(false);
+      setResetToAutoSize(false);
       setIsWide(false);
     }
     setConfirmDelete(false);
@@ -68,6 +94,11 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const hasCustomSize = hasCustomNoteSize(noteToEdit);
+  const effectiveHasCustomSize = hasCustomSize && !resetToAutoSize;
+  const { bg: resolvedBg, text: resolvedText } = resolveNoteColors(bgColor, textColor);
+  const normalizedBgHex = (bgColor || '').trim().toLowerCase();
 
   const handleSelectEmoji = (emoji: string) => {
     const textarea = textareaRef.current;
@@ -125,34 +156,29 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
 
     // Convert explicit \n sequences to newlines while preserving literal backslashes
     const formattedText = formatNoteLineBreaks(raw);
-
-    const fSize = Number(fontSize) || 15;
-    const charW = Math.max(8, Math.round(fSize * 0.65));
-    const lineH = Math.max(22, Math.round(fSize * 1.45 + 6));
-    const lines = formattedText.split('\n');
-    const maxLineLength = Math.max(...lines.map(l => l.length), 10);
-
-    // Compute needed width so text lines fit comfortably without unnecessary wrapping
-    const neededWidth = Math.min(560, Math.max(220, maxLineLength * charW + 48));
-    const finalWidth = noteToEdit ? Math.max(noteToEdit.width || 220, neededWidth) : neededWidth;
-
-    // Estimate number of lines with wrapping inside finalWidth
-    const charsPerLine = Math.max(12, Math.floor((finalWidth - 48) / charW));
-    const totalLinesCount = lines.reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
-    const neededHeight = Math.max(44, totalLinesCount * lineH + 16);
-    const finalHeight = noteToEdit ? Math.max(noteToEdit.height || 44, neededHeight) : neededHeight;
+    const fSize = Math.min(36, Math.max(10, Number(fontSize) || 15));
 
     onSave({
       text: formattedText,
       x: noteToEdit ? noteToEdit.x : 150,
       y: noteToEdit ? noteToEdit.y : 100,
-      width: finalWidth,
-      height: finalHeight,
+      ...(noteToEdit && effectiveHasCustomSize
+        ? {
+            width: noteToEdit.width ?? undefined,
+            height: noteToEdit.height ?? undefined,
+            customSize: true,
+          }
+        : {
+            width: undefined,
+            height: undefined,
+            customSize: false,
+          }),
+      sizeLocked,
       bgColor,
       textColor,
       fontSize: fSize,
       isDynamicSize,
-      textAlign
+      textAlign,
     });
 
     onClose();
@@ -160,29 +186,33 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/40 dark:bg-slate-950/75 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className={`w-full ${isWide ? 'max-w-4xl lg:max-w-5xl' : 'max-w-2xl'} max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 transition-all duration-200`}>
+      <div className={`w-full ${isWide ? 'max-w-4xl lg:max-w-5xl' : 'max-w-2xl'} max-h-[min(92dvh,calc(100dvh-1.5rem))] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 transition-all duration-200`}>
         <div className="shrink-0 flex items-center justify-between px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
           <div className="flex items-center gap-2 font-semibold text-purple-600 dark:text-purple-400">
             <StickyNote className="w-5 h-5" />
-            <span>{noteToEdit ? t.edit : t.addNote}</span>
+            <span>{noteToEdit ? (t.editNote || 'Edit Note') : (t.addNote || 'Add Note')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setIsWide(!isWide)}
-              title={isWide ? (t.normalSize || 'Звичайний розмір') : (t.expandHorizontally || 'Розширити по горизонталі')}
+              title={isWide ? (t.normalSize || 'Normal Size') : (t.expandHorizontally || 'Expand Horizontally')}
               className="text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               {isWide ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 scrollbar-thin">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-3.5 scrollbar-thin">
             <div className="relative">
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
@@ -193,7 +223,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                   <button
                     type="button"
                     onClick={handleInsertNewline}
-                    title={t.insertLineBreak || 'Вставити новий рядок'}
+                    title={t.insertLineBreak || 'Insert line break'}
                     className="flex items-center justify-center p-1.5 text-slate-600 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-md border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
                   >
                     <CornerDownLeft className="w-3.5 h-3.5 text-purple-500" />
@@ -209,7 +239,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     }`}
                   >
                     <Smile className={`w-3.5 h-3.5 ${isEmojiPickerOpen ? 'text-white' : 'text-purple-500 dark:text-purple-400'}`} />
-                    <span>{t.emojis || 'Смайлики'}</span>
+                    <span>{t.emojis || 'Emojis'}</span>
                   </button>
                 </div>
               </div>
@@ -228,32 +258,59 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                 onKeyDown={handleKeyDown}
                 placeholder={t.typeNoteHere}
                 rows={4}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-purple-500 resize-y min-h-[90px] max-h-[min(185px,25vh)]"
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-purple-500 resize-y min-h-[90px] max-h-[min(185px,25dvh)]"
                 required={!noteToEdit}
               />
 
               <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 px-0.5">
-                <span>{t.noteLineBreakHint || 'Enter — перенос рядка (або через « \\n »). Ctrl+Enter — зберегти.'}</span>
+                <span>{t.noteLineBreakHint}</span>
                 <span className="font-mono text-[10px] shrink-0 text-slate-400">{text.length}</span>
               </div>
             </div>
 
+            {/* Quick Color Swatches */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                {t.noteColorPresets || 'Quick colors'}
+              </span>
+              <div className="flex items-center gap-2">
+                {NOTE_COLOR_PRESETS.map((preset) => {
+                  const isActive = normalizedBgHex === preset.hex.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setBgColor(preset.hex)}
+                      title={`${preset.label} (${preset.hex})`}
+                      style={{ backgroundColor: preset.hex }}
+                      className={`w-6 h-6 rounded-md border transition-transform cursor-pointer ${
+                        isActive
+                          ? 'ring-2 ring-purple-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 border-white scale-110'
+                          : 'border-white/30 hover:scale-110'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Color, Font Size & Alignment Controls */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">{t.bgColor}</label>
                   <button
                     type="button"
-                    onClick={() => setBgColor('#3076df')}
+                    onClick={() => setBgColor(NOTE_DEFAULT_BG)}
                     className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
-                    Авто (#3076df)
+                    {t.autoLabel || 'Auto'} ({NOTE_DEFAULT_BG})
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="color"
-                    value={bgColor === 'auto' ? '#3076df' : bgColor}
+                    value={bgColor === 'auto' || !/^#[0-9a-fA-F]{6}$/.test(bgColor) ? NOTE_DEFAULT_BG : bgColor}
                     onChange={(e) => setBgColor(e.target.value)}
                     className="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer shrink-0"
                   />
@@ -274,13 +331,13 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     onClick={() => setTextColor('auto')}
                     className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
-                    Авто
+                    {t.autoLabel || 'Auto'}
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="color"
-                    value={textColor === 'auto' ? '#0F172A' : textColor}
+                    value={textColor === 'auto' || !/^#[0-9a-fA-F]{6}$/.test(textColor) ? getAutoNoteTextColor(bgColor) : textColor}
                     onChange={(e) => setTextColor(e.target.value)}
                     className="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer shrink-0"
                   />
@@ -307,7 +364,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t.alignment || 'Вирівнювання'}</label>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t.alignment}</label>
                 <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 h-[30px]">
                   <button
                     type="button"
@@ -315,7 +372,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     className={`flex-1 flex items-center justify-center h-full rounded transition-colors cursor-pointer ${
                       textAlign === 'left' ? 'bg-purple-600 text-white font-bold shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
-                    title={language === 'UA' ? 'По лівому краю' : 'Align left'}
+                    title={t.alignLeft || 'Align left'}
                   >
                     <AlignLeft className="w-3.5 h-3.5" />
                   </button>
@@ -325,7 +382,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     className={`flex-1 flex items-center justify-center h-full rounded transition-colors cursor-pointer ${
                       textAlign === 'center' ? 'bg-purple-600 text-white font-bold shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
-                    title={language === 'UA' ? 'По центру' : 'Align center'}
+                    title={t.alignCenter || 'Align center'}
                   >
                     <AlignCenter className="w-3.5 h-3.5" />
                   </button>
@@ -335,7 +392,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     className={`flex-1 flex items-center justify-center h-full rounded transition-colors cursor-pointer ${
                       textAlign === 'right' ? 'bg-purple-600 text-white font-bold shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
-                    title={language === 'UA' ? 'По правому краю' : 'Align right'}
+                    title={t.alignRight || 'Align right'}
                   >
                     <AlignRight className="w-3.5 h-3.5" />
                   </button>
@@ -343,39 +400,98 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-0.5 pb-0.5">
-              <input
-                type="checkbox"
-                id="isDynamicSizeCheckbox"
-                checked={isDynamicSize}
-                onChange={(e) => setIsDynamicSize(e.target.checked)}
-                className="rounded border-slate-300 dark:border-slate-700 text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer"
-              />
-              <label htmlFor="isDynamicSizeCheckbox" className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-text">
-                {t.noteConstantSize || 'Динамічний розмір (залишати розмір нотатки незалежно від масштабування карти)'}
-              </label>
+            {/* Grouped Size & Lock Controls */}
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t.noteSizeSettings || 'Size & Behavior'}
+                </span>
+                <div className="flex items-center gap-2">
+                  {effectiveHasCustomSize && noteToEdit ? (
+                    <>
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30">
+                        {t.noteCustomSizeLabel || 'Custom'}: {Math.round(noteToEdit.width || 0)} × {Math.round(noteToEdit.height || 0)} px
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setResetToAutoSize(true)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-slate-200/80 dark:bg-slate-700 hover:bg-purple-600 hover:text-white text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>{t.noteResetAutoSize || 'Reset to auto-size'}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300">
+                      {t.noteAutoSizeBadge || 'Auto-fit to content'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-0.5">
+                <label htmlFor="isDynamicSizeCheckbox" className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    id="isDynamicSizeCheckbox"
+                    checked={isDynamicSize}
+                    onChange={(e) => setIsDynamicSize(e.target.checked)}
+                    className="rounded border-slate-300 dark:border-slate-700 text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer"
+                  />
+                  <span>{t.noteConstantSize}</span>
+                </label>
+
+                <label htmlFor="noteSizeLockedCheckbox" className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    id="noteSizeLockedCheckbox"
+                    checked={sizeLocked}
+                    onChange={(e) => setSizeLocked(e.target.checked)}
+                    className="rounded border-slate-300 dark:border-slate-700 text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer"
+                  />
+                  <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span>{t.noteLockSize || 'Lock size (hide resize handles on canvas)'}</span>
+                </label>
+              </div>
             </div>
 
-            <div className="p-3 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-950/60 max-h-[140px] overflow-y-auto scrollbar-thin">
-              <span className="block text-[11px] font-medium text-slate-400 mb-1.5">{t.preview}</span>
+            {/* Polished Centered Preview */}
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">{t.preview}</span>
               <div
                 style={{
-                  backgroundColor: (!bgColor || bgColor === 'auto') ? '#3076df' : bgColor,
-                  color: (!textColor || textColor === 'auto') ? (typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? '#F8FAFC' : '#0F172A') : textColor,
-                  fontSize: `${fontSize}px`
+                  backgroundImage: 'radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px)',
+                  backgroundSize: '16px 16px',
                 }}
-                className="px-3 py-1.5 rounded-lg font-bold shadow-md block w-full whitespace-pre-wrap break-words leading-normal"
+                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-900 dark:bg-slate-950 p-5 min-h-[96px] flex items-center justify-center overflow-x-hidden"
               >
-                <div className="flex items-start gap-1.5 w-full">
-                  <span className="shrink-0 text-sm leading-normal">📌</span>
-                  <span 
-                    style={{ textAlign }} 
-                    className={`leading-normal flex-1 ${
-                      textAlign === 'center' ? 'text-center' : textAlign === 'right' ? 'text-right' : 'text-left'
-                    }`}
-                  >
-                    {formatNoteLineBreaks(text) || t.typeNoteHere}
-                  </span>
+                <div
+                  style={{
+                    backgroundColor: resolvedBg,
+                    color: resolvedText,
+                    fontSize: `${fontSize}px`,
+                    ...(effectiveHasCustomSize && noteToEdit
+                      ? {
+                          width: noteToEdit.width ? `${Math.min(noteToEdit.width, 380)}px` : undefined,
+                          height: noteToEdit.height ? `${Math.min(noteToEdit.height, 180)}px` : undefined,
+                        }
+                      : {}),
+                  }}
+                  className={`px-3.5 py-2.5 rounded-lg font-bold tracking-wide shadow-xl leading-snug border border-white/20 ${
+                    effectiveHasCustomSize ? 'overflow-hidden' : 'w-fit h-fit max-w-[360px]'
+                  }`}
+                >
+                  <div className="flex items-start gap-2 w-full">
+                    <span className="shrink-0 leading-snug select-none">📌</span>
+                    <span
+                      style={{ textAlign }}
+                      className={`whitespace-pre-wrap break-words min-w-0 flex-1 leading-snug ${
+                        textAlign === 'center' ? 'text-center' : textAlign === 'right' ? 'text-right' : 'text-left'
+                      }`}
+                    >
+                      {formatNoteLineBreaks(text) || t.typeNoteHere}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -385,7 +501,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
             {confirmDelete ? (
               <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-                  {t.confirmDeleteNote || 'Видалити цю нотатку?'}
+                  {t.confirmDeleteNote || 'Delete this note?'}
                 </span>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -396,7 +512,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     }}
                     className="px-3 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white rounded-lg shadow-sm cursor-pointer transition-colors"
                   >
-                    {t.yes || 'Так'}
+                    {t.yes || 'Yes'}
                   </button>
                   <button
                     type="button"
@@ -407,7 +523,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     }}
                     className="px-3 py-1.5 text-xs font-semibold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg cursor-pointer transition-colors"
                   >
-                    {t.no || 'Ні'}
+                    {t.no || 'No'}
                   </button>
                 </div>
               </div>
@@ -420,7 +536,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-600/10 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white rounded-lg transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>{t.delete || 'Видалити'}</span>
+                    <span>{t.delete || 'Delete'}</span>
                   </button>
                 ) : <div />}
                 <div className="flex items-center gap-2">
@@ -446,4 +562,3 @@ export const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteToEdi
     </div>
   );
 };
-

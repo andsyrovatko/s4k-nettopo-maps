@@ -437,7 +437,7 @@ export const DatabaseBackupSection: React.FC<DatabaseBackupSectionProps> = ({
           <span>{t.backupRestoreWarning}</span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <input
               ref={fileInputRef}
@@ -502,7 +502,7 @@ export const DatabaseBackupSection: React.FC<DatabaseBackupSectionProps> = ({
             {t.backupListEmpty}
           </div>
         ) : (
-          <div className="max-h-56 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-lg">
+          <div className="max-h-56 overflow-y-auto overscroll-contain divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-lg">
             {backups.map((b) => {
               const isPreRestore = b.filename.startsWith('pre_restore_');
               return (
@@ -582,31 +582,33 @@ export const DatabaseBackupSection: React.FC<DatabaseBackupSectionProps> = ({
 
       {/* Confirmation Dialog */}
       {confirmAction && (
-        <div className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <AlertTriangle
-                className={`w-5 h-5 shrink-0 ${
-                  confirmAction.type === 'delete-backup'
-                    ? 'text-rose-500'
-                    : 'text-amber-500'
-                }`}
-              />
-              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {confirmAction.type === 'delete-backup'
-                  ? t.backupConfirmDeleteTitle
-                  : t.backupConfirmRestoreTitle}
-              </h4>
+        <div className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-2 sm:p-4">
+          <div className="w-full max-w-md max-h-[90dvh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AlertTriangle
+                  className={`w-5 h-5 shrink-0 ${
+                    confirmAction.type === 'delete-backup'
+                      ? 'text-rose-500'
+                      : 'text-amber-500'
+                  }`}
+                />
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  {confirmAction.type === 'delete-backup'
+                    ? t.backupConfirmDeleteTitle
+                    : t.backupConfirmRestoreTitle}
+                </h4>
+              </div>
+
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+                {(confirmAction.type === 'delete-backup'
+                  ? t.backupConfirmDeleteMessage
+                  : t.backupConfirmRestoreMessage
+                ).replace('{target}', confirmAction.label)}
+              </p>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              {(confirmAction.type === 'delete-backup'
-                ? t.backupConfirmDeleteMessage
-                : t.backupConfirmRestoreMessage
-              ).replace('{target}', confirmAction.label)}
-            </p>
-
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="shrink-0 flex items-center justify-end gap-2 px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}

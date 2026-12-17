@@ -47,8 +47,8 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({ isOpen, onClose })
 
   if (user?.passwordChangeForbidden && user.role !== 'SUPER_ADMIN') {
     return (
-      <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-4 select-text">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-6 text-center space-y-4 text-slate-800 dark:text-slate-100">
+      <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 select-text">
+        <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-5 sm:p-6 text-center space-y-4 text-slate-800 dark:text-slate-100">
           <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 mx-auto flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
@@ -142,19 +142,19 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({ isOpen, onClose })
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0">
-        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <Lock className="w-5 h-5" />
-            <span>{t.changePassword}</span>
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] flex flex-col my-auto shrink-0">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <Lock className="w-5 h-5 shrink-0" />
+            <span className="truncate">{t.changePassword}</span>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer">
+          <button type="button" onClick={onClose} className="shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div ref={modalBodyRef} className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-6 space-y-4 custom-scrollbar">
             {error && (
               <div ref={errorBannerRef} className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs rounded-lg">
                 {error}

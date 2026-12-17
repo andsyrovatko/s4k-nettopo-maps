@@ -270,23 +270,23 @@ export const DownloadMapModal: React.FC<DownloadMapModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-2 sm:p-4 overflow-y-auto animate-fade-in select-text">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-md max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col overflow-hidden my-auto shrink-0 transform transition-all select-text">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-md max-h-[92dvh] flex flex-col overflow-hidden my-auto shrink-0 transform transition-all select-text">
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4 shrink-0">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-3.5 sm:py-4 shrink-0">
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5 min-w-0 truncate">
             {t.downloadMap || 'Скачати карту'}
           </h3>
           <button
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-all cursor-pointer"
+            className="shrink-0 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-5 overflow-y-auto flex-1 min-h-0 scrollbar-thin">
+        <div className="p-3.5 sm:p-5 space-y-5 overflow-y-auto overscroll-contain flex-1 min-h-0 scrollbar-thin">
           {errorMsg && (
             <div className="bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs px-3 py-2 rounded-lg font-medium">
               {errorMsg}
@@ -298,7 +298,7 @@ export const DownloadMapModal: React.FC<DownloadMapModalProps> = ({
               {t.downloadFormat || 'Оберіть формат для скачування'}
             </span>
             
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               {/* PNG */}
               <button
                 onClick={() => setFormat('PNG')}
@@ -396,7 +396,7 @@ export const DownloadMapModal: React.FC<DownloadMapModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-5 py-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+        <div className="shrink-0 flex items-center justify-end gap-3 px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
           <button
             type="button"
             onClick={onClose}

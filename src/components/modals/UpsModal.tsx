@@ -152,24 +152,24 @@ export const UpsModal: React.FC<UpsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/40 dark:bg-slate-950/75 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-[95vw] sm:w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[90vh] flex flex-col my-auto shrink-0">
-        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40">
-          <div className="flex items-center gap-2 font-bold text-sm text-amber-600 dark:text-amber-400">
-            <BatteryCharging className="w-4 h-4" />
-            <span>{upsToEdit ? (t.editUps || 'Редагувати ДБЖ (UPS)') : (t.addUps || 'Додати ДБЖ (UPS)')}</span>
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/40 dark:bg-slate-950/75 backdrop-blur-xs p-2 sm:p-4 select-text">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] flex flex-col my-auto shrink-0">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40">
+          <div className="flex items-center gap-2 font-bold text-sm text-amber-600 dark:text-amber-400 min-w-0">
+            <BatteryCharging className="w-4 h-4 shrink-0" />
+            <span className="truncate">{upsToEdit ? (t.editUps || 'Редагувати ДБЖ (UPS)') : (t.addUps || 'Додати ДБЖ (UPS)')}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div ref={modalBodyRef} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs custom-scrollbar">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-4 text-xs custom-scrollbar">
             {error && (
               <div ref={errorBannerRef} className="p-3 rounded-lg text-xs bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
                 {error}
@@ -213,7 +213,7 @@ export const UpsModal: React.FC<UpsModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
                   {t.upsVoltageLabel || 'Напруга (V)'}
@@ -365,7 +365,7 @@ export const UpsModal: React.FC<UpsModalProps> = ({
             </div>
           </div>
 
-          <div className="shrink-0 p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40">
+          <div className="shrink-0 px-4 sm:px-5 py-3 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40">
             {upsToEdit && onDelete && confirmDelete ? (
               <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

@@ -77,23 +77,23 @@ export const ZoneModal: React.FC<ZoneModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/80 p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0">
-        <div className="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <SquareDashed className="w-5 h-5" />
-            <span>{zoneToEdit ? (t.editZone || 'Edit Zone / Frame') : (t.addZone || 'Add Zone / Frame')}</span>
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] flex flex-col my-auto shrink-0">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <SquareDashed className="w-5 h-5 shrink-0" />
+            <span className="truncate">{zoneToEdit ? (t.editZone || 'Edit Zone / Frame') : (t.addZone || 'Add Zone / Frame')}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+            className="shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-4 custom-scrollbar">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 {t.zoneTitle || 'Zone Title'}
@@ -199,7 +199,7 @@ export const ZoneModal: React.FC<ZoneModalProps> = ({
             </div>
           </div>
 
-          <div className="shrink-0 px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+          <div className="shrink-0 px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
             {confirmDelete ? (
               <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

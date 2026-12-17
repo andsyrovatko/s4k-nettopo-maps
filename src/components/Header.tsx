@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { getTranslation } from '../i18n';
 import { Language } from '../types';
+import { CanvasElementsThemeMode } from '../utils/canvasTheme';
 import { VERSION } from '../version';
 import { PasswordModal } from './modals/PasswordModal';
 import { SettingsModal } from './modals/SettingsModal';
@@ -30,9 +31,16 @@ const BETA_LANGUAGES = new Set<Language>(['PL', 'ES', 'DE']);
 interface HeaderProps {
   onToggleSidebar?: () => void;
   isSidebarOpen?: boolean;
+  canvasElementsTheme?: CanvasElementsThemeMode;
+  onCanvasElementsThemeChange?: (mode: CanvasElementsThemeMode) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }) => {
+export const Header: React.FC<HeaderProps> = ({
+  onToggleSidebar,
+  isSidebarOpen,
+  canvasElementsTheme = 'auto',
+  onCanvasElementsThemeChange,
+}) => {
   const { user, language, enabledLanguages, theme, activeMap, logout, updatePreferences, refreshData, token, branding, canViewSettings, canViewLogs, canSyncDevices, canManageGroups, canManageUsers, globalShowGreenIndicator, showGreenStatusIndicator, setShowGreenStatusIndicator, autoFitMapOnOpen, setAutoFitMapOnOpen, highlightOverlaps, setHighlightOverlaps } = useAuth();
   const t = getTranslation(language);
 
@@ -187,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }
           )}
 
           {mobileMenuOpen && (
-            <div className="absolute right-0 top-11 w-72 max-h-[80vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xl py-2 z-50 text-xs text-slate-800 dark:text-slate-100">
+            <div className="absolute right-0 top-11 w-72 max-h-[80dvh] overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xl py-2 z-50 text-xs text-slate-800 dark:text-slate-100">
               <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-800 mb-1 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-semibold text-slate-900 dark:text-slate-200 truncate">{user?.name || user?.username}</div>
@@ -214,6 +222,44 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }
                   <button onClick={() => updatePreferences('system', language)} className={`p-1.5 rounded ${theme === 'system' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-400'}`}><Monitor className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
+
+              {/* Map Elements Theme Switcher (shown on mobile < 768px when a map is open) */}
+              {activeMap && onCanvasElementsThemeChange && (
+                <div
+                  title={t.canvasElementsThemeTooltip || 'Theme for nodes and badges on the current map only: Auto (follow UI) / Light / Dark'}
+                  className="md:hidden px-3 py-2 flex items-center justify-between gap-2"
+                >
+                  <span className="text-slate-600 dark:text-slate-400 font-medium truncate">
+                    {t.canvasElementsThemeMobileLabel || 'Map Elements'}
+                  </span>
+                  <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 shrink-0">
+                    {(
+                      [
+                        { id: 'auto', label: t.canvasElementsThemeAuto || 'Auto', icon: Monitor },
+                        { id: 'light', label: t.canvasElementsThemeLight || 'Light', icon: Sun },
+                        { id: 'dark', label: t.canvasElementsThemeDark || 'Dark', icon: Moon },
+                      ] as const
+                    ).map(({ id, label, icon: Icon }) => {
+                      const active = canvasElementsTheme === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onCanvasElementsThemeChange(id)}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-indigo-600 text-white'
+                              : 'text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          <Icon className="w-3 h-3" />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Language Switcher */}
               {enabledLanguages.length > 1 && (

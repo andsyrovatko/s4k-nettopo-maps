@@ -422,21 +422,21 @@ export const UserModal: React.FC<UserModalProps> = ({ isOpen, onClose, userToEdi
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-lg max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 select-text">
+      <div className="w-full max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0">
         {/* Header (fixed at top) */}
-        <div className="shrink-0 flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 text-sm sm:text-base">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 text-sm sm:text-base min-w-0">
             <UserPlus className="w-5 h-5 shrink-0" />
-            <span>{userToEdit ? t.edit : t.addUser}</span>
+            <span className="truncate">{userToEdit ? t.edit : t.addUser}</span>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scrollable Form Body */}
-        <form ref={modalBodyRef} id="user-modal-form" onSubmit={handleSubmit} noValidate className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <form ref={modalBodyRef} id="user-modal-form" onSubmit={handleSubmit} noValidate className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4">
           {error && (
             <div ref={errorBannerRef} className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs sm:text-sm rounded-lg flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
@@ -513,7 +513,7 @@ export const UserModal: React.FC<UserModalProps> = ({ isOpen, onClose, userToEdi
                 {t.childGroupsAutoInherited}
               </p>
             </div>
-            <div className={`max-h-48 overflow-y-auto bg-slate-50 dark:bg-slate-800/80 border rounded-lg p-2 space-y-1 ${fieldErrors.groups ? ERROR_INPUT_CLASSES : 'border-slate-200 dark:border-slate-700'}`}>
+            <div className={`max-h-48 overflow-y-auto overscroll-contain bg-slate-50 dark:bg-slate-800/80 border rounded-lg p-2 space-y-1 ${fieldErrors.groups ? ERROR_INPUT_CLASSES : 'border-slate-200 dark:border-slate-700'}`}>
               {groupTree.length === 0 ? (
                 <div className="text-xs text-slate-500 p-1">{t.noGroupsCreated || 'Немає створених груп'}</div>
               ) : (
@@ -596,7 +596,7 @@ export const UserModal: React.FC<UserModalProps> = ({ isOpen, onClose, userToEdi
                 {t.noCategoryAccess || 'No access to any category'}
               </p>
             ) : (
-              <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 pr-1">
+              <div className="max-h-32 overflow-y-auto overscroll-contain flex flex-wrap gap-1.5 pr-1">
                 {effectiveCategoryAccessList.map((entry) => (
                   <span
                     key={entry.categoryId}
@@ -837,7 +837,7 @@ export const UserModal: React.FC<UserModalProps> = ({ isOpen, onClose, userToEdi
         </form>
 
         {/* Footer (pinned at bottom) */}
-        <div className="shrink-0 px-5 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
           {confirmDelete ? (
             <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
               <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

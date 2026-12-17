@@ -70,7 +70,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#0f172a] text-slate-100 flex flex-col relative overflow-hidden">
+    <div className="h-[100dvh] w-full bg-[#0f172a] text-slate-100 flex flex-col relative overflow-hidden">
       {demoMode && (
         <DemoBanner
           text={t.demoModeBanner || 'Live Demo Mode — Sandbox environment. Changes are saved locally for this session only.'}
@@ -78,7 +78,7 @@ export const LoginPage: React.FC = () => {
           className="z-20"
         />
       )}
-      <div className="flex-1 flex flex-col items-center justify-center p-4 relative">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col items-center justify-center p-4 relative">
       {/* Subtle background glow */}
       <div className="absolute w-[500px] h-[500px] bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -top-20 -left-20" />
       <div className="absolute w-[400px] h-[400px] bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -bottom-20 -right-20" />

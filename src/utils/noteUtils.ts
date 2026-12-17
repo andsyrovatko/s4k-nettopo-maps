@@ -1,6 +1,73 @@
 /**
- * Utilities for formatting map notes and emojis
+ * Utilities for formatting map notes, sizing, colors, and emojis
  */
+import type { VisualNote } from '../types';
+
+export const NOTE_MIN_WIDTH = 80;
+export const NOTE_MIN_HEIGHT = 36;
+export const NOTE_AUTO_MAX_WIDTH = 360;
+export const NOTE_DEFAULT_BG = '#3076df';
+
+export interface NoteColorPreset {
+  id: string;
+  hex: string;
+  label: string;
+}
+
+export const NOTE_COLOR_PRESETS: readonly NoteColorPreset[] = [
+  { id: 'blue', hex: '#3076df', label: 'Blue' },
+  { id: 'indigo', hex: '#4f46e5', label: 'Indigo' },
+  { id: 'emerald', hex: '#10b981', label: 'Emerald' },
+  { id: 'amber', hex: '#f59e0b', label: 'Amber' },
+  { id: 'rose', hex: '#e11d48', label: 'Rose' },
+  { id: 'purple', hex: '#9333ea', label: 'Purple' },
+  { id: 'slate', hex: '#334155', label: 'Slate' },
+] as const;
+
+/**
+ * Returns true only when a note was explicitly custom-sized by the user
+ * and has a positive finite width or height. Legacy notes without
+ * `customSize: true` automatically migrate to tight content auto-fit.
+ */
+export function hasCustomNoteSize(
+  note?: Pick<VisualNote, 'width' | 'height' | 'customSize'> | null
+): boolean {
+  if (!note || note.customSize !== true) return false;
+  const hasW = typeof note.width === 'number' && Number.isFinite(note.width) && note.width > 0;
+  const hasH = typeof note.height === 'number' && Number.isFinite(note.height) && note.height > 0;
+  return hasW || hasH;
+}
+
+/**
+ * Computes a high-contrast automatic text color for a given note background hex color.
+ */
+export function getAutoNoteTextColor(bgColor?: string): string {
+  const raw = (!bgColor || bgColor === 'auto') ? NOTE_DEFAULT_BG : bgColor.trim();
+  let hex = raw.startsWith('#') ? raw.slice(1) : raw;
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+    hex = hex.split('').map((c) => c + c).join('');
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) {
+    hex = NOTE_DEFAULT_BG.slice(1);
+  }
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.58 ? '#0F172A' : '#F8FAFC';
+}
+
+/**
+ * Resolves effective background and text colors for a map note or modal preview.
+ */
+export function resolveNoteColors(
+  bgColor?: string,
+  textColor?: string
+): { bg: string; text: string } {
+  const bg = (!bgColor || bgColor === 'auto') ? NOTE_DEFAULT_BG : bgColor;
+  const text = (!textColor || textColor === 'auto') ? getAutoNoteTextColor(bg) : textColor;
+  return { bg, text };
+}
 
 /**
  * Replaces explicit escaped "\n" sequences with actual newlines,

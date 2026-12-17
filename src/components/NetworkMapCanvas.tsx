@@ -10,7 +10,13 @@ import {
   getCustomerSubcategoryLabel,
   CUSTOMER_SUBCATEGORY_ORDER,
 } from '../utils/categorization';
-import { formatNoteLineBreaks } from '../utils/noteUtils';
+import { formatNoteLineBreaks, hasCustomNoteSize, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH } from '../utils/noteUtils';
+import { useIsMobile } from '../utils/useIsMobile';
+import {
+  CanvasElementsThemeMode,
+  getCanvasElementsThemeStorageKey,
+  resolveInitialCanvasElementsTheme,
+} from '../utils/canvasTheme';
 import {
   estimateNodeContentSize,
   formatUpsSubtitle,
@@ -27,6 +33,7 @@ import { computeRepeatLayout } from '../utils/bgRepeatLayout';
 import { mergeMapConflict } from '../utils/mapMerge';
 import { computeSmartSnap, AlignmentGuideLine, SpacingTick, NodeRect } from '../utils/smartGuides';
 import { TopologyNode } from './TopologyNode';
+import { MapNote, NoteResizeHandle } from './MapNote';
 import { SmartNodePopover } from './SmartNodePopover';
 import {
   LinkPortBadge,
@@ -37,6 +44,7 @@ import {
 } from './LinkPortBadge';
 import { LinkModal } from './modals/LinkModal';
 import { NoteModal } from './modals/NoteModal';
+import { NoteViewerModal } from './modals/NoteViewerModal';
 import { ZoneModal } from './modals/ZoneModal';
 import { BackgroundModal, generateOSMStitchedBase64, convertImgToBase64 } from './modals/BackgroundModal';
 import { NodeEditModal } from './modals/NodeEditModal';
@@ -65,26 +73,6 @@ const resolveInitialEditMode = (userId: string | undefined): boolean => {
   return false;
 };
 
-type CanvasElementsThemeMode = 'auto' | 'light' | 'dark';
-
-const getCanvasElementsThemeStorageKey = (userId: string | undefined, mapId: string) =>
-  `nettopo_maps_canvas_elements_theme_${userId || 'anon'}_${mapId}`;
-
-const resolveInitialCanvasElementsTheme = (userId: string | undefined, targetMap: NetworkMap): CanvasElementsThemeMode => {
-  if (typeof window !== 'undefined') {
-    try {
-      const saved = localStorage.getItem(getCanvasElementsThemeStorageKey(userId, targetMap.id));
-      if (saved === 'auto' || saved === 'light' || saved === 'dark') {
-        return saved;
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }
-  const legacyForceLight = Boolean(targetMap.bgForceLightElements || (targetMap as any).forceLightElements);
-  return legacyForceLight ? 'light' : 'auto';
-};
-
 function hexToRgba(hex: string, alpha: number): string {
   const clean = (hex || '#6366f1').replace('#', '').trim();
   const full = clean.length === 3
@@ -99,12 +87,22 @@ function hexToRgba(hex: string, alpha: number): string {
 interface NetworkMapCanvasProps {
   map: NetworkMap;
   canEdit?: boolean;
+  canvasElementsTheme?: CanvasElementsThemeMode;
+  onCanvasElementsThemeChange?: (mode: CanvasElementsThemeMode) => void;
   onUpdateMap: (updatedMap: NetworkMap) => void;
   onRegisterBatchAdd?: (fn: ((devs: Device[]) => void) | null) => void;
 }
 
-export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit, onUpdateMap: onUpdateMapProp, onRegisterBatchAdd }) => {
+export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({
+  map,
+  canEdit,
+  canvasElementsTheme: canvasElementsThemeProp,
+  onCanvasElementsThemeChange: onCanvasElementsThemeChangeProp,
+  onUpdateMap: onUpdateMapProp,
+  onRegisterBatchAdd,
+}) => {
   const { user, language, devices, setDevices, canEditMap, getEffectiveCategoryAccess, token, globalSettings, theme, updatePreferences, globalShowGreenIndicator, showGreenStatusIndicator, autoFitMapOnOpen, highlightOverlaps, refreshData, demoMode, zabbixEnabled } = useAuth();
+  const { isNarrowMobile } = useIsMobile();
   const autoFitMapOnOpenRef = useRef(autoFitMapOnOpen);
   autoFitMapOnOpenRef.current = autoFitMapOnOpen;
   const shouldShowGreenDot = globalShowGreenIndicator && showGreenStatusIndicator;
@@ -215,14 +213,21 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     const saved = localStorage.getItem(`nettopo_map_zoom_${map.id}`);
     return saved ? parseFloat(saved) : 1;
   });
-  const [canvasElementsTheme, setCanvasElementsTheme] = useState<CanvasElementsThemeMode>(() =>
+  const [localCanvasElementsTheme, setLocalCanvasElementsTheme] = useState<CanvasElementsThemeMode>(() =>
     resolveInitialCanvasElementsTheme(user?.id, map)
   );
   useEffect(() => {
-    setCanvasElementsTheme(resolveInitialCanvasElementsTheme(user?.id, map));
-  }, [user?.id, map.id]);
+    if (!canvasElementsThemeProp) {
+      setLocalCanvasElementsTheme(resolveInitialCanvasElementsTheme(user?.id, map));
+    }
+  }, [user?.id, map.id, canvasElementsThemeProp]);
+  const canvasElementsTheme = canvasElementsThemeProp ?? localCanvasElementsTheme;
   const handleCanvasElementsThemeChange = (mode: CanvasElementsThemeMode) => {
-    setCanvasElementsTheme(mode);
+    if (onCanvasElementsThemeChangeProp) {
+      onCanvasElementsThemeChangeProp(mode);
+      return;
+    }
+    setLocalCanvasElementsTheme(mode);
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(getCanvasElementsThemeStorageKey(user?.id, map.id), mode);
@@ -272,6 +277,8 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     midX: 0,
     midY: 0,
   });
+  const touchMovedRef = useRef<boolean>(false);
+  const lastTouchPanAtRef = useRef<number>(0);
 
   // Auto-probe and persist real image natural dimensions immediately on map load
   useEffect(() => {
@@ -526,7 +533,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
   useEffect(() => {
     setIsEditingEnabled(resolveInitialEditMode(user?.id));
   }, [user?.id]);
-  const isLocked = !isEditingEnabled;
+  const isLocked = !isEditingEnabled || isNarrowMobile;
   const handleToggleEditMode = () => {
     setIsEditingEnabled((prev) => {
       const next = !prev;
@@ -626,6 +633,18 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [noteToEdit, setNoteToEdit] = useState<VisualNote | null>(null);
+  const [viewerNoteId, setViewerNoteId] = useState<string | null>(null);
+  const [noteResize, setNoteResize] = useState<{
+    noteId: string;
+    handle: NoteResizeHandle;
+    startClientX: number;
+    startClientY: number;
+    isDynamic: boolean;
+    scaleVal: number;
+    initialRect: { x: number; y: number; width: number; height: number };
+    currentRect: { x: number; y: number; width: number; height: number };
+  } | null>(null);
+  const noteResizeRef = useRef<typeof noteResize>(null);
   const [isZoneModalOpen, setIsZoneModalOpen] = useState(false);
   const [zoneToEdit, setZoneToEdit] = useState<MapZone | null>(null);
   const [zoneInteraction, setZoneInteraction] = useState<{
@@ -788,6 +807,9 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     setConnectingFromNodeId(null);
     setConnectingFromWaypoint(null);
     setZoneInteraction(null);
+    noteResizeRef.current = null;
+    setNoteResize(null);
+    setViewerNoteId(null);
     setSelectedObjectKeys([]);
     if (!isEditable) {
       setIsBgModalOpen(false);
@@ -808,6 +830,37 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       setCustomerToEdit(null);
     }
   }, [map.id, isEditable]);
+
+  useEffect(() => {
+    if (isNarrowMobile) {
+      setIsAddMenuOpen(false);
+      setConnectingFromNodeId(null);
+      setConnectingFromWaypoint(null);
+      setDraggedNodeId(null);
+      setDraggedNoteId(null);
+      setDraggedWaypoint(null);
+      setZoneInteraction(null);
+      noteResizeRef.current = null;
+      setNoteResize(null);
+      setIsBoxSelecting(false);
+      setSelectedObjectKeys([]);
+      setActiveSmartGuides(null);
+      setIsBgModalOpen(false);
+      setIsLinkModalOpen(false);
+      setIsNoteModalOpen(false);
+      setIsZoneModalOpen(false);
+      setIsAddDeviceModalOpen(false);
+      setIsAddUpsModalOpen(false);
+      setIsAddPonOpticModalOpen(false);
+      setIsAddCustomerModalOpen(false);
+      setIsNodeEditModalOpen(false);
+      setIsUpsModalOpen(false);
+      setIsPonOpticModalOpen(false);
+      setIsCustomerModalOpen(false);
+    } else {
+      setViewerNoteId(null);
+    }
+  }, [isNarrowMobile]);
   const categoryGroups = groupDevicesByCategory(devices, language, globalSettings);
 
   const detectedBgSize = (map.leafletSnapshot || map.bgImageUrl)
@@ -858,6 +911,66 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
   // Track actual measured DOM layout dimensions for visual notes to support auto-height & exact border-clamping
   const noteDOMSizesRef = useRef<Map<string, { w: number; h: number }>>(new Map());
+
+  const handleNoteMeasure = useCallback((id: string, w: number, h: number) => {
+    noteDOMSizesRef.current.set(id, { w, h });
+  }, []);
+
+  const getNoteEffectiveDimensions = (note: VisualNote): { w: number; h: number } => {
+    if (noteResizeRef.current?.noteId === note.id) {
+      return {
+        w: noteResizeRef.current.currentRect.width,
+        h: noteResizeRef.current.currentRect.height,
+      };
+    }
+    if (hasCustomNoteSize(note)) {
+      return {
+        w: note.width || 160,
+        h: note.height || 44,
+      };
+    }
+    const measured = noteDOMSizesRef.current.get(note.id);
+    if (measured && measured.w > 0 && measured.h > 0) {
+      return measured;
+    }
+    return { w: 160, h: 44 };
+  };
+
+  const computeNoteResizeRect = (
+    nr: NonNullable<typeof noteResize>,
+    clientX: number,
+    clientY: number
+  ) => {
+    const S = nr.isDynamic ? nr.scaleVal : 1;
+    const divisor = Math.max(0.05, zoom * S);
+    const dx = (clientX - nr.startClientX) / divisor;
+    const dy = (clientY - nr.startClientY) / divisor;
+    const init = nr.initialRect;
+
+    let nextX = init.x;
+    let nextY = init.y;
+    let nextW = init.width;
+    let nextH = init.height;
+
+    if (nr.handle === 'se' || nr.handle === 'ne') {
+      nextW = Math.max(NOTE_MIN_WIDTH, Math.round(init.width + dx));
+      nextX = Math.round(init.x + ((nextW - init.width) * (S - 1)) / 2);
+    }
+    if (nr.handle === 'sw' || nr.handle === 'nw') {
+      nextW = Math.max(NOTE_MIN_WIDTH, Math.round(init.width - dx));
+      nextX = Math.round(init.x - ((nextW - init.width) * (1 + S)) / 2);
+    }
+    if (nr.handle === 'se' || nr.handle === 'sw') {
+      nextH = Math.max(NOTE_MIN_HEIGHT, Math.round(init.height + dy));
+      nextY = Math.round(init.y + ((nextH - init.height) * (S - 1)) / 2);
+    }
+    if (nr.handle === 'ne' || nr.handle === 'nw') {
+      nextH = Math.max(NOTE_MIN_HEIGHT, Math.round(init.height - dy));
+      nextY = Math.round(init.y - ((nextH - init.height) * (1 + S)) / 2);
+    }
+
+    return { x: nextX, y: nextY, width: nextW, height: nextH };
+  };
 
   // Track actual measured DOM layout dimensions for map nodes (ResizeObserver-driven)
   const nodeDOMSizesRef = useRef<Record<string, { width: number; height: number }>>({});
@@ -1124,10 +1237,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     });
     (map.notes || []).forEach(n => {
       if (Number.isFinite(n.x) && Number.isFinite(n.y)) {
+        const { w, h } = getNoteEffectiveDimensions(n);
         if (n.x < boundsMinX) boundsMinX = n.x;
         if (n.y < boundsMinY) boundsMinY = n.y;
-        if (n.x + (n.width || 180) > boundsMaxX) boundsMaxX = n.x + (n.width || 180);
-        if (n.y + (n.height || 80) > boundsMaxY) boundsMaxY = n.y + (n.height || 80);
+        if (n.x + w > boundsMaxX) boundsMaxX = n.x + w;
+        if (n.y + h > boundsMaxY) boundsMaxY = n.y + h;
       }
     });
     (map.zones || []).forEach(z => {
@@ -1298,9 +1412,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     }
 
     for (const note of map.notes) {
-      const noteMeasured = noteDOMSizesRef.current.get(note.id);
-      const noteWidth = noteMeasured?.w || note.width || 180;
-      const noteHeight = noteMeasured?.h || note.height || 40;
+      const { w: noteWidth, h: noteHeight } = getNoteEffectiveDimensions(note);
       const noteX = draggedNoteId === note.id ? dragPos.x : note.x;
       const noteY = draggedNoteId === note.id ? dragPos.y : note.y;
 
@@ -1319,17 +1431,13 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
   // Helper: Overlap check for note
   const isNoteOverlapped = (targetNote: VisualNote) => {
-    const targetMeasured = noteDOMSizesRef.current.get(targetNote.id);
-    const targetWidth = targetMeasured?.w || targetNote.width || 240;
-    const targetHeight = targetMeasured?.h || targetNote.height || 80;
+    const { w: targetWidth, h: targetHeight } = getNoteEffectiveDimensions(targetNote);
     const targetX = draggedNoteId === targetNote.id ? dragPos.x : targetNote.x;
     const targetY = draggedNoteId === targetNote.id ? dragPos.y : targetNote.y;
 
     for (const otherNote of map.notes) {
       if (otherNote.id === targetNote.id) continue;
-      const otherMeasured = noteDOMSizesRef.current.get(otherNote.id);
-      const otherWidth = otherMeasured?.w || otherNote.width || 240;
-      const otherHeight = otherMeasured?.h || otherNote.height || 80;
+      const { w: otherWidth, h: otherHeight } = getNoteEffectiveDimensions(otherNote);
       const otherX = draggedNoteId === otherNote.id ? dragPos.x : otherNote.x;
       const otherY = draggedNoteId === otherNote.id ? dragPos.y : otherNote.y;
 
@@ -1525,14 +1633,14 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
   const isDraggingRef = useRef(false);
   isDraggingRef.current = Boolean(
-    draggedNodeId || draggedNoteId || draggedWaypoint || dragStartRef.current || zoneInteraction || isPanningMap || isBoxSelecting
+    draggedNodeId || draggedNoteId || draggedWaypoint || dragStartRef.current || zoneInteraction || noteResize || isPanningMap || isBoxSelecting
   );
 
   const isInteractingRef = useRef(false);
   isInteractingRef.current = Boolean(
     isDraggingRef.current ||
     isNodeEditModalOpen || isLinkModalOpen || isNoteModalOpen || isZoneModalOpen || isBgModalOpen ||
-    isUpsModalOpen || isPonOpticModalOpen || isCustomerModalOpen
+    isUpsModalOpen || isPonOpticModalOpen || isCustomerModalOpen || Boolean(viewerNoteId)
   );
 
   // Real-time dynamic ping updates & live map revision sync when the map is active
@@ -2081,6 +2189,8 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
   const handleNodeClick = (e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();
+    if (Date.now() - lastTouchPanAtRef.current < 350) return;
+    setViewerNoteId(null);
 
     if (e.ctrlKey || e.shiftKey || e.metaKey) {
       // Modifier was already handled in handleNodeMouseDown!
@@ -2210,6 +2320,13 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
   const handleNoteClick = (e: React.MouseEvent, noteId: string) => {
     e.stopPropagation();
+    if (Date.now() - lastTouchPanAtRef.current < 350) return;
+
+    if (isNarrowMobile) {
+      setActiveNodePopoverId(null);
+      setViewerNoteId(noteId);
+      return;
+    }
 
     if (e.ctrlKey || e.shiftKey || e.metaKey) {
       // Modifier was already handled in handleNoteMouseDown!
@@ -2258,8 +2375,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
       (map.notes || []).forEach(n => {
         if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) return;
-        const w = n.width || 180;
-        const h = n.height || 80;
+        const { w, h } = getNoteEffectiveDimensions(n);
         if (n.x < minX) minX = n.x;
         if (n.y < minY) minY = n.y;
         if (n.x + w > maxX) maxX = n.x + w;
@@ -2364,7 +2480,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       return;
     }
 
-    if (e.ctrlKey || e.metaKey) {
+    if (!isNarrowMobile && (e.ctrlKey || e.metaKey)) {
       setIsBoxSelecting(true);
       setBoxStartPos({ x: canvasX, y: canvasY });
       setBoxCurrentPos({ x: canvasX, y: canvasY });
@@ -2550,6 +2666,14 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       return;
     }
 
+    if (noteResize && isEditable && !isLocked) {
+      const nextRect = computeNoteResizeRect(noteResize, e.clientX, e.clientY);
+      const updated = { ...noteResize, currentRect: nextRect };
+      noteResizeRef.current = updated;
+      setNoteResize(updated);
+      return;
+    }
+
     if (draggedWaypoint && isEditable) {
       if (!rect) return;
       const canvasX = Math.max(0, Math.min(cWidthNum, Math.round((e.clientX - rect.left) / zoom - pan.x)));
@@ -2568,9 +2692,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       setDragPos({ x: newX, y: newY });
     } else if (draggedNoteId && isEditable) {
       const draggingNote = map.notes.find(n => n.id === draggedNoteId);
-      const measured = noteDOMSizesRef.current.get(draggedNoteId);
-      const nw = measured?.w || draggingNote?.width || 240;
-      const nh = measured?.h || draggingNote?.height || 80;
+      const { w: nw, h: nh } = draggingNote ? getNoteEffectiveDimensions(draggingNote) : { w: 160, h: 44 };
       const isDyn = !!draggingNote?.isDynamicSize;
       const capScale = isDyn ? Math.min(1 / zoom, cWidthNum / nw, cHeightNum / nh) : 1;
       const renW = nw * capScale;
@@ -2609,8 +2731,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         });
 
         currentMap.notes.forEach(n => {
-          const nw = n.width || 180;
-          const nh = n.height || 40;
+          const { w: nw, h: nh } = getNoteEffectiveDimensions(n);
           if (n.x < maxX && n.x + nw > minX && n.y < maxY && n.y + nh > minY) {
             selectedKeys.push(`note:${n.id}`);
           }
@@ -2727,6 +2848,36 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       return;
     }
 
+    if (noteResizeRef.current) {
+      const { noteId, initialRect, currentRect } = noteResizeRef.current;
+      noteResizeRef.current = null;
+      setNoteResize(null);
+      const changed =
+        initialRect.x !== currentRect.x ||
+        initialRect.y !== currentRect.y ||
+        initialRect.width !== currentRect.width ||
+        initialRect.height !== currentRect.height;
+
+      if (changed) {
+        pushUndoState();
+        const currentMap = mapRef.current;
+        const updatedNotes = currentMap.notes.map((n) =>
+          n.id === noteId
+            ? {
+                ...n,
+                x: currentRect.x,
+                y: currentRect.y,
+                width: currentRect.width,
+                height: currentRect.height,
+                customSize: true,
+              }
+            : n
+        );
+        persistMapToServer({ ...currentMap, notes: updatedNotes }, { notes: updatedNotes });
+      }
+      return;
+    }
+
     if (draggedWaypoint) {
       const wp = draggedWaypoint;
       const finalPos = dragPosRef.current;
@@ -2779,7 +2930,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
   // Global mousemove/mouseup listener for fluid node/note/waypoint dragging & box selection
   useEffect(() => {
-    if (!draggedNodeId && !draggedNoteId && !draggedWaypoint && !dragStartRef.current && !zoneInteraction && !isBoxSelecting && !isPanningMap) return;
+    if (!draggedNodeId && !draggedNoteId && !draggedWaypoint && !dragStartRef.current && !zoneInteraction && !noteResize && !isBoxSelecting && !isPanningMap) return;
 
     const handleWindowMouseMove = (e: MouseEvent) => {
       const cWidthNum = parseInt(cWidth, 10) || 3200;
@@ -2857,6 +3008,14 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         return;
       }
 
+      if (noteResize && isEditable && !isLocked) {
+        const nextRect = computeNoteResizeRect(noteResize, e.clientX, e.clientY);
+        const updated = { ...noteResize, currentRect: nextRect };
+        noteResizeRef.current = updated;
+        setNoteResize(updated);
+        return;
+      }
+
       if (draggedWaypoint && isEditable) {
         if (!rect) return;
         const canvasX = Math.max(0, Math.min(cWidthNum, Math.round((e.clientX - rect.left) / zoom - pan.x)));
@@ -2875,9 +3034,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         setDragPos({ x: newX, y: newY });
       } else if (draggedNoteId && isEditable) {
         const draggingNote = map.notes.find(n => n.id === draggedNoteId);
-        const measured = noteDOMSizesRef.current.get(draggedNoteId);
-        const nw = measured?.w || draggingNote?.width || 240;
-        const nh = measured?.h || draggingNote?.height || 80;
+        const { w: nw, h: nh } = draggingNote ? getNoteEffectiveDimensions(draggingNote) : { w: 160, h: 44 };
         const isDyn = !!draggingNote?.isDynamicSize;
         const capScale = isDyn ? Math.min(1 / zoom, cWidthNum / nw, cHeightNum / nh) : 1;
         const renW = nw * capScale;
@@ -2919,7 +3076,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       window.removeEventListener('blur', handleWindowMouseUp);
       window.removeEventListener('keydown', handleWindowKeyDown);
     };
-  }, [draggedNodeId, draggedNoteId, draggedWaypoint, zoneInteraction, dragOffset, dragPos, multiDragDelta, zoom, pan, isEditable, isLocked, cWidth, cHeight, isBoxSelecting, isPanningMap, computeSnappedNodeDelta]);
+  }, [draggedNodeId, draggedNoteId, draggedWaypoint, zoneInteraction, noteResize, dragOffset, dragPos, multiDragDelta, zoom, pan, isEditable, isLocked, cWidth, cHeight, isBoxSelecting, isPanningMap, computeSnappedNodeDelta]);
 
   const showDropWarning = (message: string) => {
     setDropWarningToast(message);
@@ -3292,7 +3449,20 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
     const currentMap = mapRef.current;
     let updatedNotes = [...currentMap.notes];
     if (noteToEdit) {
-      updatedNotes = updatedNotes.map(n => n.id === noteToEdit.id ? { ...n, ...noteData } : n);
+      updatedNotes = updatedNotes.map(n => {
+        if (n.id !== noteToEdit.id) return n;
+        const { width: _w, height: _h, customSize: _cs, ...rest } = n;
+        const nextNote: VisualNote = {
+          ...rest,
+          ...noteData,
+        };
+        if (!noteData.customSize) {
+          delete nextNote.width;
+          delete nextNote.height;
+          nextNote.customSize = false;
+        }
+        return nextNote;
+      });
     } else {
       const rect = canvasRef.current?.getBoundingClientRect();
       const viewW = rect ? rect.width : 1200;
@@ -3304,14 +3474,56 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         id: `note_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         mapId: currentMap.id,
         ...noteData,
-        x: Math.round(Math.max(10, viewCenterX - (noteData.width || 220) / 2)),
-        y: Math.round(Math.max(10, viewCenterY - (noteData.height || 60) / 2))
+        x: Math.round(Math.max(10, viewCenterX - (noteData.width || 160) / 2)),
+        y: Math.round(Math.max(10, viewCenterY - (noteData.height || 44) / 2))
       };
+      if (!noteData.customSize) {
+        delete newNote.width;
+        delete newNote.height;
+        newNote.customSize = false;
+      }
       updatedNotes.push(newNote);
     }
 
     const updatedMap = { ...currentMap, notes: updatedNotes };
-    persistMapToServer(updatedMap);
+    persistMapToServer(updatedMap, { notes: updatedNotes });
+  };
+
+  // Reset Note to Auto-Size
+  const handleResetNoteSize = (noteId: string) => {
+    if (!isEditable || isLocked) return;
+    pushUndoState();
+    const currentMap = mapRef.current;
+    const updatedNotes = currentMap.notes.map(n => {
+      if (n.id !== noteId) return n;
+      const { width: _w, height: _h, ...rest } = n;
+      return { ...rest, customSize: false };
+    });
+    persistMapToServer({ ...currentMap, notes: updatedNotes }, { notes: updatedNotes });
+  };
+
+  // Toggle Note Size Lock
+  const handleToggleNoteSizeLock = (noteId: string) => {
+    if (!isEditable || isLocked) return;
+    pushUndoState();
+    const currentMap = mapRef.current;
+    const updatedNotes = currentMap.notes.map(n =>
+      n.id === noteId ? { ...n, sizeLocked: !n.sizeLocked } : n
+    );
+    persistMapToServer({ ...currentMap, notes: updatedNotes }, { notes: updatedNotes });
+  };
+
+  // Save Note Text Only (Mobile Quick Edit)
+  const handleSaveNoteText = (noteId: string, rawText: string) => {
+    if (!isEditable) return;
+    const formattedText = formatNoteLineBreaks(rawText);
+    if (!formattedText.trim()) return;
+    pushUndoState();
+    const currentMap = mapRef.current;
+    const updatedNotes = currentMap.notes.map(n =>
+      n.id === noteId ? { ...n, text: formattedText } : n
+    );
+    persistMapToServer({ ...currentMap, notes: updatedNotes }, { notes: updatedNotes });
   };
 
   // Delete Note
@@ -3754,15 +3966,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         ? dragStartRef.current!.initialPositions[noteKey].y + multiDragDelta.y
         : (draggedNoteId === note.id ? dragPos.y : note.y);
 
-      const lines = (note.text || '').split(/\\n|\n/);
-      const maxLineLen = Math.max(...lines.map(l => l.length), 10);
-      const charWidth = Math.max(8, Math.round((note.fontSize || 15) * 0.65));
-      const autoW = Math.min(580, Math.max(240, maxLineLen * charWidth + 52));
-      const optimalW = Math.max(note.width || 240, autoW);
-
-      const measured = noteDOMSizesRef.current.get(note.id);
-      const curW = measured?.w || optimalW;
-      const curH = measured?.h || note.height || 80;
+      const { w: curW, h: curH } = getNoteEffectiveDimensions(note);
 
       return {
         id: note.id,
@@ -3820,23 +4024,23 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
   };
 
   return (
-    <div className="flex-1 flex flex-col relative bg-slate-100 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col relative bg-slate-100 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 overflow-hidden">
       {/* Canvas Top Action Toolbar */}
       <div
         ref={toolbarRef}
-        className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2 xl:px-3 py-1.5 flex items-center justify-between gap-1.5 xl:gap-3 z-20 shrink-0 shadow-xs overflow-x-auto lg:overflow-x-visible overflow-y-visible text-slate-800 dark:text-slate-100"
+        className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2 xl:px-3 py-1.5 flex items-center justify-between gap-1.5 xl:gap-3 z-20 shrink-0 shadow-xs overflow-x-hidden md:overflow-x-auto lg:overflow-x-visible overflow-y-visible text-slate-800 dark:text-slate-100"
       >
         {/* Left: Lock, Zoom In/Out, Fit Controls + Action Buttons directly to their right */}
-        <div className="flex items-center gap-1 xl:gap-2 min-w-0 shrink-0">
+        <div className="flex items-center gap-1.5 md:gap-1 xl:gap-2 min-w-0 flex-1 md:flex-none md:shrink-0">
           {!isEditable ? (
-            <div className="flex items-center gap-1.5 px-2 xl:px-2.5 py-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-lg text-xs font-semibold shrink-0 select-none">
+            <div className="hidden md:flex items-center gap-1.5 px-2 xl:px-2.5 py-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 rounded-lg text-xs font-semibold shrink-0 select-none">
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>{t.readOnlyNotice}</span>
             </div>
           ) : (
             <button
               onClick={handleToggleEditMode}
-              className={`px-2 xl:px-2.5 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 font-semibold transition-all shrink-0 cursor-pointer ${isEditingEnabled
+              className={`hidden md:flex px-2 xl:px-2.5 py-1.5 rounded-lg border text-xs items-center gap-1.5 font-semibold transition-all shrink-0 cursor-pointer ${isEditingEnabled
                 ? 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-400/60 dark:border-amber-500/50 shadow-xs hover:bg-amber-500/25'
                 : highlightEditBtn
                 ? 'ring-2 ring-amber-400 animate-pulse bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-400'
@@ -3860,7 +4064,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           {isEditable && isEditingEnabled && (
             <button
               onClick={handleToggleSmartGuides}
-              className={`px-2 py-1.5 rounded-lg border text-xs flex items-center gap-1 font-medium transition-all shrink-0 cursor-pointer ${smartGuidesEnabled
+              className={`hidden md:flex px-2 py-1.5 rounded-lg border text-xs items-center gap-1 font-medium transition-all shrink-0 cursor-pointer ${smartGuidesEnabled
                 ? 'bg-pink-500/15 dark:bg-pink-500/20 text-pink-600 dark:text-pink-300 border-pink-400/60 dark:border-pink-500/50 hover:bg-pink-500/25'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
@@ -3873,10 +4077,10 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
             </button>
           )}
 
-          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0" />
+          <div className="hidden md:block h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0" />
 
           {/* Map Search Input */}
-          <div className="relative flex items-center shrink-0">
+          <div className="relative flex items-center flex-1 min-w-0 md:flex-none md:shrink-0">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 pointer-events-none" />
             <input
               ref={mapSearchInputRef}
@@ -3884,7 +4088,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               value={mapSearchQuery}
               onChange={(e) => setMapSearchQuery(e.target.value)}
               placeholder={t.searchOnMap || 'Пошук на карті...'}
-              className="pl-7 pr-6 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 w-28 lg:w-32 xl:w-44 min-w-0 transition-all"
+              className="pl-7 pr-6 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 w-full md:w-28 lg:w-32 xl:w-44 min-w-0 transition-all"
             />
             {mapSearchQuery && (
               <button
@@ -3896,11 +4100,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
             )}
           </div>
 
-          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0" />
+          <div className="hidden md:block h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0" />
 
           <button
             onClick={() => handleZoomChange(0.15)}
-            className="p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
+            className="hidden md:inline-flex p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
             title={`${t.zoomIn || 'Zoom in'} (Shift + +)`}
           >
             <ZoomIn className="w-4 h-4" />
@@ -3908,7 +4112,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
           <button
             onClick={() => handleZoomChange(-0.15)}
-            className="p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
+            className="hidden md:inline-flex p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
             title={`${t.zoomOut || 'Zoom out'} (Shift + -)`}
           >
             <ZoomOut className="w-4 h-4" />
@@ -3916,20 +4120,20 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
           <button
             onClick={handleFitToContent}
-            className="p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
+            className="p-1.5 md:p-1 xl:p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
             title={`${t.fitContent || 'Fit to view'} (F)`}
           >
             <Maximize className="w-4 h-4" />
           </button>
 
-          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0" />
+          <div className="hidden md:block h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0" />
 
           {/* Per-User, Per-Map Canvas Elements Theme Selector (Auto / Light / Dark) */}
           <div
             role="group"
             aria-label={t.canvasElementsThemeTooltip || 'Theme for nodes and badges on the current map only: Auto (follow UI) / Light / Dark'}
             title={t.canvasElementsThemeTooltip || 'Theme for nodes and badges on the current map only: Auto (follow UI) / Light / Dark'}
-            className="inline-flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 shrink-0"
+            className="hidden md:inline-flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 shrink-0"
           >
             <span className="hidden 2xl:inline-block px-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 select-none">
               {t.canvasElementsThemePrefix || 'Map Elements:'}
@@ -3964,11 +4168,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
         {/* Action Buttons: Visible when editable */}
         {isEditable && (
-          <div className="flex items-center gap-1.5 xl:gap-2 ml-auto shrink-0">
+          <div className="flex items-center gap-1.5 xl:gap-2 md:ml-auto shrink-0">
             {!isLocked && (
               <>
                 {/* Place Element Dropdown (Portaled so toolbar overflow never clips it) */}
-                <div className="relative" ref={addMenuRef}>
+                <div className="relative hidden md:block" ref={addMenuRef}>
                   <button
                     ref={addMenuButtonRef}
                     onClick={(e) => {
@@ -4111,7 +4315,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                 <button
                   onClick={() => setIsBgModalOpen(true)}
                   title={t.mapBackground || 'Фон карти'}
-                  className="flex items-center gap-1.5 px-2 xl:px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-amber-500/20 transition-all shrink-0 whitespace-nowrap cursor-pointer"
+                  className="hidden md:flex items-center gap-1.5 px-2 xl:px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-amber-500/20 transition-all shrink-0 whitespace-nowrap cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
                   <span className="hidden xl:inline">{t.mapBackground || 'Фон карти'}</span>
@@ -4123,9 +4327,9 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
             <button
               onClick={() => setIsDownloadModalOpen(true)}
               title={t.downloadMap || 'Скачати карту'}
-              className="flex items-center gap-1.5 px-2 xl:px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-500/20 transition-all shrink-0 whitespace-nowrap cursor-pointer"
+              className="flex items-center gap-1.5 p-1.5 md:px-2 xl:px-3 md:py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-emerald-500/20 transition-all shrink-0 whitespace-nowrap cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-4 h-4 md:w-3.5 md:h-3.5" />
               <span className="hidden xl:inline">{t.downloadMap || 'Скачати карту'}</span>
             </button>
           </div>
@@ -4175,6 +4379,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         onMouseDown={handleCanvasMouseDown}
         onClick={() => {
           setActiveNodePopoverId(null);
+          setViewerNoteId(null);
           setConnectingFromNodeId(null);
           setConnectingFromWaypoint(null);
         }}
@@ -4182,6 +4387,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         onTouchStart={(e) => {
           if (e.touches.length === 1) {
             const t0 = e.touches[0];
+            touchMovedRef.current = false;
             touchStateRef.current = {
               mode: 'pan',
               startX: t0.clientX,
@@ -4196,6 +4402,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           } else if (e.touches.length === 2) {
             const t0 = e.touches[0];
             const t1 = e.touches[1];
+            touchMovedRef.current = true;
             const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
             const rect = canvasRef.current?.getBoundingClientRect();
             const midX = ((t0.clientX + t1.clientX) / 2) - (rect ? rect.left : 0);
@@ -4217,10 +4424,14 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           const st = touchStateRef.current;
           if (st.mode === 'pan' && e.touches.length === 1) {
             const t0 = e.touches[0];
+            if (Math.hypot(t0.clientX - st.startX, t0.clientY - st.startY) > 8) {
+              touchMovedRef.current = true;
+            }
             const dx = (t0.clientX - st.startX) / zoom;
             const dy = (t0.clientY - st.startY) / zoom;
             setPan({ x: st.startPanX + dx, y: st.startPanY + dy });
           } else if (st.mode === 'pinch' && e.touches.length === 2) {
+            touchMovedRef.current = true;
             const t0 = e.touches[0];
             const t1 = e.touches[1];
             const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
@@ -4234,7 +4445,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           }
         }}
         onTouchEnd={(e) => {
+          if (touchMovedRef.current) {
+            lastTouchPanAtRef.current = Date.now();
+          }
           if (e.touches.length === 0) {
+            touchMovedRef.current = false;
             touchStateRef.current.mode = 'none';
             try {
               localStorage.setItem(`nettopo_map_zoom_${map.id}`, String(zoom));
@@ -4249,7 +4464,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
           setConnectingFromNodeId(null);
           setConnectingFromWaypoint(null);
         }}
-        className={`flex-1 relative overflow-hidden bg-slate-200 dark:bg-slate-950 select-none touch-none ${isPanningMap ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`flex-1 min-h-0 relative overflow-hidden bg-slate-200 dark:bg-slate-950 select-none touch-none ${isPanningMap ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         {/* Scalable Canvas Layer (Background scales together with zoom) */}
         <div
@@ -4757,25 +4972,35 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               const noteKey = `note:${note.id}`;
               const isNoteInMultiDrag = !!(dragStartRef.current && dragStartRef.current.initialPositions[noteKey]);
               const isDraggingThis = draggedNoteId === note.id || isNoteInMultiDrag;
+              const activeResize = noteResize?.noteId === note.id ? noteResize : null;
+              const isResizingThis = Boolean(activeResize);
 
-              const renderX = nPos.x + nPos.shiftX;
-              const renderY = nPos.y + nPos.shiftY;
+              const renderX = activeResize ? activeResize.currentRect.x : nPos.x + nPos.shiftX;
+              const renderY = activeResize ? activeResize.currentRect.y : nPos.y + nPos.shiftY;
 
               const isOverlapped = highlightOverlaps && isNoteOverlapped(note);
               const isNoteSelected = isSelected('note', note.id);
               const isDynamic = !!note.isDynamicSize;
-              const lines = (note.text || '').split(/\\n|\n/);
-              const maxLineLen = Math.max(...lines.map(l => l.length), 10);
-              const charWidth = Math.max(8, Math.round((note.fontSize || 15) * 0.65));
-              const autoW = Math.min(580, Math.max(240, maxLineLen * charWidth + 52));
-              const optimalW = Math.max(note.width || 240, autoW);
+              const isCustomSized = isResizingThis || hasCustomNoteSize(note);
+              const explicitWidth = activeResize
+                ? activeResize.currentRect.width
+                : isCustomSized
+                  ? note.width
+                  : undefined;
+              const explicitHeight = activeResize
+                ? activeResize.currentRect.height
+                : isCustomSized
+                  ? note.height
+                  : undefined;
 
-              const measured = noteDOMSizesRef.current.get(note.id);
-              const curW = measured?.w || optimalW;
-              const curH = measured?.h || note.height || 80;
+              const { w: curW, h: curH } = getNoteEffectiveDimensions(note);
 
-              let scaleVal = isDynamic ? 1 / zoom : 1;
-              if (isDynamic) {
+              let scaleVal = activeResize
+                ? activeResize.scaleVal
+                : isDynamic
+                  ? 1 / zoom
+                  : 1;
+              if (!activeResize && isDynamic) {
                 const cWidthNum = parseInt(cWidth, 10) || 3200;
                 const cHeightNum = parseInt(cHeight, 10) || 1800;
                 const maxScaleX = cWidthNum / curW;
@@ -4784,53 +5009,50 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               }
 
               return (
-                <div
+                <MapNote
                   key={note.id}
-                  ref={(el) => {
-                    if (el) {
-                      noteDOMSizesRef.current.set(note.id, { w: el.offsetWidth, h: el.offsetHeight });
-                    }
-                  }}
+                  note={note}
+                  renderX={renderX}
+                  renderY={renderY}
+                  explicitWidth={explicitWidth}
+                  explicitHeight={explicitHeight}
+                  isCustomSized={isCustomSized}
+                  scaleVal={scaleVal}
+                  isEditMode={isEditable && !isLocked}
+                  isMobile={isNarrowMobile}
+                  isSelected={isNoteSelected}
+                  isOverlapped={isOverlapped}
+                  isDragging={isDraggingThis}
+                  isResizing={isResizingThis}
                   onMouseDown={(e) => handleNoteMouseDown(e, note.id)}
                   onClick={(e) => handleNoteClick(e, note.id)}
                   onDoubleClick={(e) => handleNoteDoubleClick(note, e)}
-                  style={{
-                    left: `${renderX}px`,
-                    top: `${renderY}px`,
-                    width: `${optimalW}px`,
-                    minHeight: `${note.height || 40}px`,
-                    height: 'auto',
-                    backgroundColor: (!note.bgColor || note.bgColor === 'auto') ? '#3076df' : note.bgColor,
-                    color: (!note.textColor || note.textColor === 'auto') ? (typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? '#F8FAFC' : '#0F172A') : note.textColor,
-                    fontSize: `${note.fontSize}px`,
-                    transform: isDraggingThis
-                      ? `scale(${scaleVal * 1.05})`
-                      : scaleVal !== 1
-                        ? `scale(${scaleVal})`
-                        : undefined,
-                    transformOrigin: 'center',
-                    boxSizing: 'border-box'
+                  onStartResize={(handle, e, measuredRect) => {
+                    if (!isEditable || isLocked || note.sizeLocked) return;
+                    const initRect = {
+                      x: renderX,
+                      y: renderY,
+                      width: Math.max(NOTE_MIN_WIDTH, Math.round(explicitWidth || measuredRect.w)),
+                      height: Math.max(NOTE_MIN_HEIGHT, Math.round(explicitHeight || measuredRect.h)),
+                    };
+                    const nextResize = {
+                      noteId: note.id,
+                      handle,
+                      startClientX: e.clientX,
+                      startClientY: e.clientY,
+                      isDynamic,
+                      scaleVal,
+                      initialRect: initRect,
+                      currentRect: initRect,
+                    };
+                    noteResizeRef.current = nextResize;
+                    setNoteResize(nextResize);
                   }}
-                  className={`absolute z-20 px-3 py-1.5 rounded-lg shadow-xl font-bold tracking-wide ${isEditable && !isLocked ? 'cursor-move' : 'cursor-default'} border ${isDraggingThis ? '' : 'transition-colors transition-shadow'
-                    } ${isNoteSelected
-                      ? 'ring-4 ring-white border-white shadow-[0_0_25px_rgba(255,255,255,1)] brightness-125 animate-pulse z-50'
-                      : isOverlapped
-                        ? 'ring-4 ring-amber-400 border-amber-300 shadow-amber-500/80 brightness-110 animate-pulse'
-                        : 'border-white/20'
-                    } ${isDraggingThis ? 'shadow-2xl ring-2 ring-white/50 z-30' : ''
-                    }`}
-                >
-                  <div className="flex items-start gap-1.5 w-full">
-                    <span className="shrink-0 text-sm leading-normal">📌</span>
-                    <span
-                      style={{ textAlign: note.textAlign || 'left' }}
-                      className={`whitespace-pre-wrap break-words flex-1 leading-normal select-none ${note.textAlign === 'center' ? 'text-center' : note.textAlign === 'right' ? 'text-right' : 'text-left'
-                        }`}
-                    >
-                      {formatNoteLineBreaks(note.text)}
-                    </span>
-                  </div>
-                </div>
+                  onResetSize={() => handleResetNoteSize(note.id)}
+                  onToggleSizeLock={() => handleToggleNoteSizeLock(note.id)}
+                  onMeasure={handleNoteMeasure}
+                  t={t}
+                />
               );
             });
           })()}
@@ -4911,7 +5133,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                   <div
                     onClick={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="relative min-w-[320px] max-w-[400px] w-max bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 rounded-xl p-3.5 shadow-2xl text-xs space-y-2.5 backdrop-blur-md select-text cursor-auto"
+                    className="relative w-full min-w-0 max-w-none max-h-[82dvh] overflow-y-auto overscroll-contain rounded-2xl md:w-max md:min-w-[320px] md:max-w-[400px] md:max-h-none md:overflow-visible md:rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 p-3.5 shadow-2xl text-xs space-y-2.5 backdrop-blur-md select-text cursor-auto"
                   >
                     <div className="border-b border-slate-200 dark:border-slate-800 pb-2 flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -5030,7 +5252,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                           {t.upsNoConnectedHosts || 'No connected devices on map'}
                         </div>
                       ) : (
-                        <div data-popover-scroll="true" className="max-h-32 overflow-y-auto space-y-1 pr-0.5">
+                        <div data-popover-scroll="true" className="max-h-32 overflow-y-auto overscroll-contain space-y-1 pr-0.5">
                           {upsTelemetry.hosts.map((h) => (
                             <div
                               key={h.node.id}
@@ -5099,7 +5321,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                   <div
                     onClick={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="relative min-w-[320px] max-w-[420px] w-max bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 rounded-xl p-3.5 shadow-2xl text-xs space-y-2.5 backdrop-blur-md select-text cursor-auto"
+                    className="relative w-full min-w-0 max-w-none max-h-[82dvh] overflow-y-auto overscroll-contain rounded-2xl md:w-max md:min-w-[320px] md:max-w-[420px] md:max-h-none md:overflow-visible md:rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 p-3.5 shadow-2xl text-xs space-y-2.5 backdrop-blur-md select-text cursor-auto"
                   >
                     <div className="border-b border-slate-200 dark:border-slate-800 pb-2 flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -5318,7 +5540,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                           <span>{t.pingLogs || 'Логи пінгу'}</span>
                           <span>{nodePingHistory.length}</span>
                         </div>
-                        <div className="max-h-28 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 text-[10px] font-mono p-1">
+                        <div className="max-h-28 overflow-y-auto overscroll-contain divide-y divide-slate-100 dark:divide-slate-800/60 text-[10px] font-mono p-1">
                           {nodePingHistory.map((l, idx) => (
                             <div key={idx} className="flex items-center justify-between py-0.5 px-1 hover:bg-slate-50 dark:hover:bg-slate-800/40 select-text">
                               <span className="text-slate-400">{new Date(l.timestamp).toLocaleTimeString()}</span>
@@ -5342,15 +5564,15 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                 <div
                   onClick={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
-                  className={`relative ${!isPortMonitoringDisabled && popoverTab === 'ports'
-                    ? 'min-w-[560px] max-w-[720px]'
-                    : 'min-w-[280px] max-w-[420px]'
-                    } w-max bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 rounded-xl p-3 shadow-2xl text-xs space-y-2 backdrop-blur-md select-text cursor-auto`}
+                  className={`relative w-full min-w-0 max-w-none max-h-[82dvh] flex flex-col rounded-2xl overflow-hidden md:w-max md:max-h-none md:rounded-xl md:overflow-visible ${!isPortMonitoringDisabled && popoverTab === 'ports'
+                    ? 'md:min-w-[560px] md:max-w-[720px]'
+                    : 'md:min-w-[280px] md:max-w-[420px]'
+                    } bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 p-3 shadow-2xl text-xs space-y-2 backdrop-blur-md select-text cursor-auto`}
                 >
-                  <div className="border-b border-slate-200 dark:border-slate-800 pb-2 flex flex-col gap-1.5">
+                  <div className="shrink-0 border-b border-slate-200 dark:border-slate-800 pb-2 flex flex-col gap-1.5">
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                        <span className="font-bold text-slate-900 dark:text-slate-200 text-sm whitespace-pre-wrap break-all" title={displayName}>
+                        <span className="font-bold text-slate-900 dark:text-slate-200 text-sm block min-w-0 truncate md:whitespace-pre-wrap md:break-all" title={displayName}>
                           {displayName}
                         </span>
                         <button
@@ -5391,24 +5613,26 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                         </button>
 
                         {/* Edit Button (to the left of Close X) */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveNodePopoverId(null);
-                            if (node.type === 'ups' && !node.deviceId) {
-                              setUpsToEdit(node);
-                              setIsUpsModalOpen(true);
-                            } else {
-                              setNodeToEdit(node);
-                              setIsNodeEditModalOpen(true);
-                            }
-                          }}
-                          title={t.edit || "Редагувати"}
-                          className="text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                        </button>
+                        {isEditable && !isLocked && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveNodePopoverId(null);
+                              if (node.type === 'ups' && !node.deviceId) {
+                                setUpsToEdit(node);
+                                setIsUpsModalOpen(true);
+                              } else {
+                                setNodeToEdit(node);
+                                setIsNodeEditModalOpen(true);
+                              }
+                            }}
+                            title={t.edit || "Редагувати"}
+                            className="text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                        )}
 
                         <button
                           type="button"
@@ -5442,8 +5666,8 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                   </div>
 
                   {devInfo.notes && (
-                    <div className="group/notes relative text-[11px] text-slate-700 dark:text-slate-300 italic bg-slate-100 dark:bg-slate-800/60 p-2 rounded border border-slate-200 dark:border-slate-700/50 flex justify-between items-start gap-2 select-text">
-                      <div className="whitespace-pre-wrap flex-1">{devInfo.notes}</div>
+                    <div className="shrink-0 max-h-24 overflow-y-auto overscroll-contain md:max-h-none md:overflow-visible group/notes relative text-[11px] text-slate-700 dark:text-slate-300 italic bg-slate-100 dark:bg-slate-800/60 p-2 rounded border border-slate-200 dark:border-slate-700/50 flex justify-between items-start gap-2 select-text">
+                      <div className="whitespace-pre-wrap flex-1 min-w-0 break-words">{devInfo.notes}</div>
                       <button
                         type="button"
                         onClick={(e) => handleCopy(devInfo.notes!, `notes_${node.id}`, e)}
@@ -5461,7 +5685,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
                   {/* Tabs Bar (Only shown if port monitoring is not disabled) */}
                   {!isPortMonitoringDisabled && (
-                    <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5 pt-0.5">
+                    <div className="shrink-0 flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 pb-1.5 pt-0.5">
                       <button
                         type="button"
                         onClick={() => setPopoverTab('ports')}
@@ -5495,7 +5719,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
 
                   {/* Tab 1: Ports Table */}
                   {!isPortMonitoringDisabled && popoverTab === 'ports' ? (
-                    <div className="space-y-1.5 pt-0.5">
+                    <div className="flex-1 min-h-0 flex flex-col space-y-1.5 pt-0.5">
                       {hostPorts.length === 0 && isPortsLoading ? (
                         <div className="flex items-center justify-center py-8 gap-2 text-indigo-600 dark:text-indigo-400 text-xs">
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -5514,9 +5738,9 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                           </div>
                         </div>
                       ) : (
-                        <div className="space-y-1.5">
+                        <div className="flex-1 min-h-0 flex flex-col space-y-1.5">
                           {/* Information header ABOVE the table */}
-                          <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-md border border-slate-200/80 dark:border-slate-700/60">
+                          <div className="shrink-0 flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-md border border-slate-200/80 dark:border-slate-700/60">
                             <div className="flex flex-wrap items-center gap-1.5 font-mono">
                               <Clock className="w-3 h-3 text-indigo-500 shrink-0" />
                               <span>
@@ -5536,16 +5760,16 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                             </span>
                           </div>
 
-                          <div data-popover-scroll="true" className="overflow-x-auto overflow-y-auto max-h-64 border border-slate-200 dark:border-slate-800 rounded-lg">
-                            <table className="w-full text-left border-collapse text-[11px]">
-                              <thead className="bg-slate-50 dark:bg-slate-800/80 sticky top-0 border-b border-slate-200 dark:border-slate-700/80 z-10 text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 select-none">
+                          <div data-popover-scroll="true" className="flex-1 min-h-0 overflow-auto overscroll-contain md:flex-none md:max-h-64 border border-slate-200 dark:border-slate-800 rounded-lg">
+                            <table className="w-full text-left border-collapse text-xs md:text-[11px]">
+                              <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 border-b border-slate-200 dark:border-slate-700/80 z-20 text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 select-none">
                                 <tr>
-                                  <th className="py-1.5 px-2">#</th>
-                                  <th className="py-1.5 px-2">{t.descriptionLabel?.replace(':', '') || 'Description'}</th>
-                                  <th className="py-1.5 px-2">{t.portStatus || 'Status'}</th>
-                                  <th className="py-1.5 px-2">{t.speedDuplex || 'Speed / Duplex'}</th>
-                                  <th className="py-1.5 px-2">{t.inSpeed || 'IN'} / {t.outSpeed || 'OUT'}</th>
-                                  <th className="py-1.5 px-2 text-right">{t.crcErrors || 'CRC'}</th>
+                                  <th className="sticky left-0 z-30 bg-slate-50 dark:bg-slate-800 py-1.5 px-2 whitespace-nowrap border-r border-slate-200/70 dark:border-slate-700/70 md:border-r-0">#</th>
+                                  <th className="py-1.5 px-2 whitespace-nowrap">{t.descriptionLabel?.replace(':', '') || 'Description'}</th>
+                                  <th className="py-1.5 px-2 whitespace-nowrap">{t.portStatus || 'Status'}</th>
+                                  <th className="py-1.5 px-2 whitespace-nowrap">{t.speedDuplex || 'Speed / Duplex'}</th>
+                                  <th className="py-1.5 px-2 whitespace-nowrap">{t.inSpeed || 'IN'} / {t.outSpeed || 'OUT'}</th>
+                                  <th className="py-1.5 px-2 text-right whitespace-nowrap">{t.crcErrors || 'CRC'}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-sans">
@@ -5557,15 +5781,15 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                                   const hasCrcIssue = (port.crcErrors && port.crcErrors > 0) || port.crcGrowth;
 
                                   return (
-                                    <tr key={port.num || pIdx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                                      <td className="py-1.5 px-2 font-mono text-slate-600 dark:text-slate-400 font-medium">
+                                    <tr key={port.num || pIdx} className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                                      <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800 py-1.5 px-2 font-mono text-slate-600 dark:text-slate-400 font-medium whitespace-nowrap border-r border-slate-100 dark:border-slate-800/80 md:border-r-0">
                                         {port.num}
                                       </td>
                                       <td className="py-1.5 px-2 max-w-[140px] truncate text-slate-800 dark:text-slate-200" title={port.description}>
                                         {port.description || '-'}
                                       </td>
-                                      <td className="py-1.5 px-2">
-                                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${isUp
+                                      <td className="py-1.5 px-2 whitespace-nowrap">
+                                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border whitespace-nowrap ${isUp
                                           ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50'
                                           : isAdmDown
                                             ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400 border-amber-200 dark:border-amber-800/50'
@@ -5576,10 +5800,10 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                                           {port.status}
                                         </span>
                                       </td>
-                                      <td className="py-1.5 px-2 font-mono text-[10px] text-slate-700 dark:text-slate-300">
+                                      <td className="py-1.5 px-2 font-mono text-[10px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
                                         {isUp ? (port.speedDuplex || '-') : '-'}
                                       </td>
-                                      <td className="py-1.5 px-2">
+                                      <td className="py-1.5 px-2 whitespace-nowrap">
                                         {isUp ? (
                                           <div className="flex items-center gap-1 font-mono text-[10px] whitespace-nowrap">
                                             <span className={isInactiveIn ? "text-slate-900 dark:text-slate-100" : "text-emerald-600 dark:text-emerald-400 font-semibold"}>
@@ -5594,7 +5818,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                                           <span className="text-slate-400 dark:text-slate-500">-</span>
                                         )}
                                       </td>
-                                      <td className="py-1.5 px-2 text-right">
+                                      <td className="py-1.5 px-2 text-right whitespace-nowrap">
                                         <span className={`font-mono text-[11px] ${hasCrcIssue ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-900 dark:text-slate-100 font-normal'
                                           }`}>
                                           {port.crcErrors !== undefined ? port.crcErrors : 0}
@@ -5611,14 +5835,14 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                     </div>
                   ) : (
                     /* Tab 2: Ping Logs */
-                    <div>
+                    <div className="flex-1 min-h-0 flex flex-col">
                       {node.disablePing ? (
                         <div className="text-[11px] text-slate-500 dark:text-zinc-400 italic bg-slate-100 dark:bg-zinc-800/80 p-2.5 rounded-lg border border-slate-200 dark:border-zinc-700/60 text-center my-1">
                           {t.pingDisabledOnMap || 'Пінг вимкнено для цієї карти'}
                         </div>
                       ) : (
-                        <div>
-                          <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider flex items-center justify-between">
+                        <div className="flex-1 min-h-0 flex flex-col">
+                          <div className="shrink-0 text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider flex items-center justify-between">
                             <div className="flex items-center gap-1">
                               <Clock className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                               <span>{t.last15logs || 'Останні 15 пінгів'}</span>
@@ -5648,7 +5872,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
                             )}
                           </div>
 
-                          <div data-popover-scroll="true" className="space-y-1 max-h-36 overflow-y-auto font-mono text-[10px] select-text">
+                          <div data-popover-scroll="true" className="flex-1 min-h-0 overflow-y-auto overscroll-contain md:flex-none md:max-h-36 space-y-1 font-mono text-xs md:text-[10px] select-text">
                             {nodePingHistory.length === 0 ? (
                               <div className="text-slate-400 dark:text-slate-500 italic">{t.historyEmpty || 'Історія відсутня'}</div>
                             ) : (
@@ -6068,7 +6292,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         </div>
 
         {/* Floating Selection Hint Badge */}
-        {isEditable && (
+        {isEditable && !isNarrowMobile && (
           isHintCollapsed ? (
             <button
               onClick={() => {
@@ -6163,6 +6387,14 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         }}
       />
 
+      <NoteViewerModal
+        isOpen={Boolean(viewerNoteId && map.notes.some((n) => n.id === viewerNoteId))}
+        note={viewerNoteId ? (map.notes.find((n) => n.id === viewerNoteId) || null) : null}
+        canEdit={isEditable}
+        onClose={() => setViewerNoteId(null)}
+        onSaveText={handleSaveNoteText}
+      />
+
       <ZoneModal
         isOpen={isZoneModalOpen}
         onClose={() => {
@@ -6203,6 +6435,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
         canvasRef={canvasRef}
         zoom={zoom}
         pan={pan}
+        onClose={() => setActiveNodePopoverId(null)}
       >
         {activePopoverContent}
       </SmartNodePopover>
@@ -6387,11 +6620,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       {/* Add UPS from Catalog Modal Window */}
       {isAddUpsModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[300] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-5 w-full max-w-lg max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-3.5 sm:p-5 w-full max-w-lg max-h-[92dvh] overflow-hidden flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-2">
-                <BatteryCharging className="w-5 h-5 text-amber-500" />
-                <h3 className="font-bold text-base">{t.addUpsToMap || 'Add UPS to Map'}</h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <BatteryCharging className="w-5 h-5 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-base truncate">{t.addUpsToMap || 'Add UPS to Map'}</h3>
               </div>
               <button
                 onClick={() => setIsAddUpsModalOpen(false)}
@@ -6413,7 +6646,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               />
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1 custom-scrollbar">
               {(() => {
                 const q = addUpsSearch.trim().toLowerCase();
                 const upsCatalog = devices.filter(
@@ -6468,11 +6701,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       {/* Add GPON / Passive Optic from Catalog Modal Window */}
       {isAddPonOpticModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[300] flex items-center justify-center p-2 sm:p-4 overflow-y-auto select-text">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-5 w-full max-w-lg max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-3.5 sm:p-5 w-full max-w-lg max-h-[92dvh] overflow-hidden flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-2">
-                <GitBranch className="w-5 h-5 text-sky-500" />
-                <h3 className="font-bold text-base">{t.addGponOpticToMap || 'Add GPON / Passive Optic to Map'}</h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <GitBranch className="w-5 h-5 text-sky-500 shrink-0" />
+                <h3 className="font-bold text-base truncate">{t.addGponOpticToMap || 'Add GPON / Passive Optic to Map'}</h3>
               </div>
               <button
                 onClick={() => setIsAddPonOpticModalOpen(false)}
@@ -6494,7 +6727,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               />
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1 custom-scrollbar">
               {(() => {
                 const q = addPonOpticSearch.trim().toLowerCase();
                 const ponCatalog = devices.filter(
@@ -6553,11 +6786,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       {/* Add Customer from Catalog Modal Window */}
       {isAddCustomerModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[300] flex items-center justify-center p-2 sm:p-4 overflow-y-auto select-text">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-5 w-full max-w-lg max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-3.5 sm:p-5 w-full max-w-lg max-h-[92dvh] overflow-hidden flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-teal-500" />
-                <h3 className="font-bold text-base">{t.addCustomerToMap || 'Add Customer to Map'}</h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <UserCheck className="w-5 h-5 text-teal-500 shrink-0" />
+                <h3 className="font-bold text-base truncate">{t.addCustomerToMap || 'Add Customer to Map'}</h3>
               </div>
               <button
                 onClick={() => setIsAddCustomerModalOpen(false)}
@@ -6579,7 +6812,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               />
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1 custom-scrollbar">
               {(() => {
                 const q = addCustomerSearch.trim().toLowerCase();
                 const customerCatalog = devices.filter(
@@ -6653,11 +6886,11 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
       {/* Add Device Modal Window */}
       {isAddDeviceModalOpen && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[300] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-5 w-full max-w-lg max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl p-3.5 sm:p-5 w-full max-w-lg max-h-[92dvh] overflow-hidden flex flex-col my-auto shrink-0 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-2">
-                <Plus className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="font-bold text-base">{t.addDeviceToMap || 'Додати пристрій на карту'}</h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <Plus className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <h3 className="font-bold text-base truncate">{t.addDeviceToMap || 'Додати пристрій на карту'}</h3>
               </div>
               <button
                 onClick={() => setIsAddDeviceModalOpen(false)}
@@ -6734,7 +6967,7 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({ map, canEdit
               );
             })()}
 
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1 custom-scrollbar">
               {addDeviceSearch && categoryGroups.every(({ devices: list }) =>
                 list.filter(d =>
                   d.name.toLowerCase().includes(addDeviceSearch.toLowerCase()) ||

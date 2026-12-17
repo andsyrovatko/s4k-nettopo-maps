@@ -257,21 +257,22 @@ export const MapCategoryModal: React.FC<MapCategoryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 select-text">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] flex flex-col my-auto shrink-0">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <Layers className="w-5 h-5" />
-            <span>{isEdit ? t.editCategory : t.addCategory}</span>
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <Layers className="w-5 h-5 shrink-0" />
+            <span className="truncate">{isEdit ? t.editCategory : t.addCategory}</span>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <form ref={modalBodyRef} onSubmit={handleSubmit} noValidate className="p-6 space-y-4 overflow-y-auto flex-1">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4">
           {error && (
             <div ref={errorBannerRef} className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm rounded-lg">
               {error}
@@ -352,7 +353,7 @@ export const MapCategoryModal: React.FC<MapCategoryModalProps> = ({
               </div>
             </div>
 
-            <div className="max-h-56 overflow-y-auto bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg p-2 space-y-2">
+            <div className="max-h-56 overflow-y-auto overscroll-contain bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg p-2 space-y-2">
               {groupTree.length === 0 ? (
                 <div className="text-center py-4 text-xs text-slate-400">
                   {t.noGroupsFound}
@@ -444,8 +445,10 @@ export const MapCategoryModal: React.FC<MapCategoryModalProps> = ({
             </p>
           </div>
 
+          </div>
+
           {/* Footer Controls */}
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
             {confirmDelete ? (
               <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

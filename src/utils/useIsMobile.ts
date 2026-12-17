@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
 
+export function checkIsBelowMd(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < 768;
+}
+
 export function checkIsMobileViewport(): boolean {
   if (typeof window === 'undefined') return false;
   const w = window.innerWidth;
@@ -8,9 +13,10 @@ export function checkIsMobileViewport(): boolean {
   return w < 768 || (h <= 500 && isCoarse);
 }
 
-export function useIsMobile(): { isMobile: boolean; isLandscape: boolean } {
+export function useIsMobile(): { isMobile: boolean; isNarrowMobile: boolean; isLandscape: boolean } {
   const [state, setState] = useState(() => ({
     isMobile: checkIsMobileViewport(),
+    isNarrowMobile: checkIsBelowMd(),
     isLandscape: typeof window !== 'undefined' ? window.innerWidth > window.innerHeight : false,
   }));
 
@@ -18,6 +24,7 @@ export function useIsMobile(): { isMobile: boolean; isLandscape: boolean } {
     const update = () => {
       setState({
         isMobile: checkIsMobileViewport(),
+        isNarrowMobile: checkIsBelowMd(),
         isLandscape: window.innerWidth > window.innerHeight,
       });
     };

@@ -411,10 +411,31 @@ function normalizeMapSchema(rawMap: any, overrides?: Partial<NetworkMap>): Netwo
     : [];
 
   const normalizedNotes = Array.isArray(src.notes)
-    ? src.notes.map((nt: any) => ({
-        ...nt,
-        mapId
-      }))
+    ? src.notes.map((nt: any) => {
+        const rawW = Number(nt?.width);
+        const rawH = Number(nt?.height);
+        const isCustom = nt?.customSize === true && (
+          (Number.isFinite(rawW) && rawW > 0) ||
+          (Number.isFinite(rawH) && rawH > 0)
+        );
+        const { width: _w, height: _h, customSize: _cs, sizeLocked: _sl, ...rest } = nt || {};
+        if (isCustom) {
+          return {
+            ...rest,
+            mapId,
+            customSize: true,
+            width: Math.max(80, Math.round(Number.isFinite(rawW) && rawW > 0 ? rawW : 160)),
+            height: Math.max(36, Math.round(Number.isFinite(rawH) && rawH > 0 ? rawH : 44)),
+            sizeLocked: Boolean(_sl),
+          };
+        }
+        return {
+          ...rest,
+          mapId,
+          customSize: false,
+          sizeLocked: Boolean(_sl),
+        };
+      })
     : [];
 
   const normalizedZones = Array.isArray(src.zones)
@@ -863,8 +884,6 @@ const defaultDb: DatabaseSchema = {
           text: 'On-duty technician: 000-000-00-00',
           x: 150,
           y: 70,
-          width: 320,
-          height: 38,
           bgColor: '#a855f7',
           textColor: '#ffffff',
           fontSize: 16
@@ -4575,7 +4594,9 @@ app.put('/api/maps/:id', authenticateUser, (req, res) => {
     map.nodes = cleanedNodes;
   }
   if (Array.isArray(links)) map.links = links;
-  if (Array.isArray(notes)) map.notes = notes;
+  if (Array.isArray(notes)) {
+    map.notes = normalizeMapSchema({ ...map, notes }).notes;
+  }
   if (Array.isArray(zones)) map.zones = zones;
 
   map.revision = (map.revision || 1) + 1;

@@ -243,25 +243,25 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   const previewDeviceType = deviceType.trim();
 
   return createPortal(
-    <div className="fixed inset-0 z-[320] flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-[95vw] sm:w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 max-h-[90vh] my-auto shrink-0 select-text animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-[320] flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs p-2 sm:p-4 select-text">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] my-auto shrink-0 select-text animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
               <UserCheck className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
                 {isEdit ? t.editCustomer : t.addCustomer}
               </h3>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 px-2 py-0.2 rounded-full">
+              <div className="flex items-center gap-2 mt-0.5 truncate">
+                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 px-2 py-0.2 rounded-full shrink-0">
                   {t.catCustomers}
                 </span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">•</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">•</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                   {t.customerDeviceSubtitle}
                 </span>
               </div>
@@ -270,14 +270,15 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Scrollable Form Body */}
-        <form ref={modalBodyRef} onSubmit={handleSubmit} noValidate className="p-6 space-y-4 overflow-y-auto flex-1">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4">
           {error && (
             <div ref={errorBannerRef} className="p-3 rounded-lg text-xs bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
               {error}
@@ -466,7 +467,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               {t.shape}
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Oval / Pill Option (Default) */}
               <button
                 type="button"
@@ -583,8 +584,10 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
             </div>
           </div>
 
+          </div>
+
           {/* Footer Actions */}
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
             <div>
               {isEdit && canDeleteCustomer && (
                 confirmDelete ? (

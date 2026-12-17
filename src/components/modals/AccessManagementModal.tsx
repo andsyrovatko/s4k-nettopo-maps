@@ -648,24 +648,24 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
   const rootGroups = groups.filter(g => !g.parentId || !groups.some(p => p.id === g.parentId));
 
   const modalContent = (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-5xl max-h-[min(94vh,calc(100vh-1rem))] h-[86vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 transition-all animate-in fade-in zoom-in-95 duration-200 select-text">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs p-2 sm:p-4 select-text">
+      <div className="w-full max-w-5xl max-h-[92dvh] h-[92dvh] sm:h-[86dvh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 transition-all animate-in fade-in zoom-in-95 duration-200 select-text">
         
         {/* Modal Header */}
-        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">
                 {language === 'UA' 
                   ? "Керування доступом та користувачами" 
                   : language === 'RU' 
                   ? "Управление доступом и пользователями" 
                   : "Access & User Management"}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 {language === 'UA'
                   ? "Єдине вікно для адміністрування користувачів, дерева груп та безпеки IP-адрес"
                   : language === 'RU'
@@ -676,21 +676,21 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Top-Level Tabs Bar */}
-        <div className="shrink-0 flex items-center gap-2 px-6 pt-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="shrink-0 flex items-center gap-2 px-3 sm:px-6 pt-2.5 sm:pt-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto whitespace-nowrap">
           <button
             type="button"
             onClick={() => {
               setActiveTab('users');
               fetchUsers();
             }}
-            className={`flex items-center gap-2 pb-3 px-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
+            className={`shrink-0 flex items-center gap-1.5 sm:gap-2 pb-2.5 sm:pb-3 px-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
               activeTab === 'users'
                 ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
                 : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -707,7 +707,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('groups')}
-              className={`flex items-center gap-2 pb-3 px-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
+              className={`shrink-0 flex items-center gap-1.5 sm:gap-2 pb-2.5 sm:pb-3 px-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
                 activeTab === 'groups'
                   ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -725,7 +725,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('ip')}
-              className={`flex items-center gap-2 pb-3 px-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
+              className={`shrink-0 flex items-center gap-1.5 sm:gap-2 pb-2.5 sm:pb-3 px-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
                 activeTab === 'ip'
                   ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -743,14 +743,14 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-6">
           
           {/* TAB 1: USERS */}
           {activeTab === 'users' && (
             <div className="space-y-4">
               {/* Actions Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
@@ -768,7 +768,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                       setUserToEdit(null);
                       setIsUserModalOpen(true);
                     }}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-indigo-500/20 cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-indigo-500/20 cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{t.createUserBtn}</span>
@@ -777,15 +777,15 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
               </div>
 
               {/* Users Table */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs">
-                <table className="w-full text-left text-xs text-slate-600 dark:text-slate-400">
+              <div className="w-full border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto shadow-2xs">
+                <table className="w-full min-w-[640px] text-left text-xs text-slate-600 dark:text-slate-400">
                   <thead className="bg-slate-50 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
                     <tr>
-                      <th className="px-4 py-3">{language === 'UA' ? "Користувач" : language === 'RU' ? "Пользователь" : "User"}</th>
-                      <th className="px-4 py-3">{language === 'UA' ? "Онлайн / Сесії" : language === 'RU' ? "Онлайн / Сессии" : "Online / Sessions"}</th>
-                      <th className="px-4 py-3">{t.role || "Роль"}</th>
-                      <th className="px-4 py-3">{language === 'UA' ? "Статус / Спроби" : language === 'RU' ? "Статус / Попытки" : "Status / Attempts"}</th>
-                      <th className="px-4 py-3 text-right">{t.actions || "Дії"}</th>
+                      <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{language === 'UA' ? "Користувач" : language === 'RU' ? "Пользователь" : "User"}</th>
+                      <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{language === 'UA' ? "Онлайн / Сесії" : language === 'RU' ? "Онлайн / Сессии" : "Online / Sessions"}</th>
+                      <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.role || "Роль"}</th>
+                      <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{language === 'UA' ? "Статус / Спроби" : language === 'RU' ? "Статус / Попытки" : "Status / Attempts"}</th>
+                      <th className="px-3 sm:px-4 py-2.5 sm:py-3 text-right whitespace-nowrap">{t.actions || "Дії"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -1033,8 +1033,8 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
           {activeTab === 'groups' && (
             <div className="space-y-4">
               {/* Groups Action Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
@@ -1060,7 +1060,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                       });
                       setIsGroupModalOpen(true);
                     }}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-indigo-500/20 cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-indigo-500/20 cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{language === 'UA' ? "Створити кореневу групу" : language === 'RU' ? "Создать корневую группу" : "Add Root Group"}</span>
@@ -1079,12 +1079,12 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
           {activeTab === 'ip' && (
             <div className="space-y-4">
               {/* IP Sub-tabs */}
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl overflow-x-auto whitespace-nowrap min-w-0">
                   <button
                     type="button"
                     onClick={() => setActiveIpSubTab('whitelist')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       activeIpSubTab === 'whitelist'
                         ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1097,7 +1097,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveIpSubTab('blacklist')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       activeIpSubTab === 'blacklist'
                         ? 'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1110,7 +1110,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveIpSubTab('attempts')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       activeIpSubTab === 'attempts'
                         ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1149,8 +1149,8 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
               {activeIpSubTab === 'whitelist' && (
                 <div className="space-y-4">
                   {/* Add Whitelist Form */}
-                  <form onSubmit={handleAddWhitelist} noValidate className="flex flex-wrap items-end gap-3 bg-slate-50 dark:bg-slate-950/40 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <div className="flex-1 min-w-[180px]">
+                  <form onSubmit={handleAddWhitelist} noValidate className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2.5 sm:gap-3 bg-slate-50 dark:bg-slate-950/40 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div className="w-full sm:flex-1 sm:min-w-[180px]">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                         {t.ipAddress}
                       </label>
@@ -1166,7 +1166,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                       />
                     </div>
 
-                    <div className="flex-1 min-w-[200px]">
+                    <div className="w-full sm:flex-1 sm:min-w-[200px]">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                         {t.comment || (language === 'UA' ? "Коментар" : language === 'RU' ? "Комментарий" : "Comment")}
                       </label>
@@ -1189,14 +1189,14 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                   </form>
 
                   {/* Whitelist Table */}
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs">
-                    <table className="w-full text-left text-xs text-slate-600 dark:text-slate-400">
+                  <div className="w-full border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto shadow-2xs">
+                    <table className="w-full min-w-[540px] text-left text-xs text-slate-600 dark:text-slate-400">
                       <thead className="bg-slate-50 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
                         <tr>
-                          <th className="px-4 py-3">{t.ipAddress || "IP"}</th>
-                          <th className="px-4 py-3">{t.commentCol || (language === 'UA' ? "Коментар" : language === 'RU' ? "Комментарий" : "Comment")}</th>
-                          <th className="px-4 py-3">{t.addedByCol || (language === 'UA' ? "Додав" : language === 'RU' ? "Добавил" : "Added By")}</th>
-                          <th className="px-4 py-3 text-right">{t.actionsCol || (language === 'UA' ? "Дії" : language === 'RU' ? "Действия" : "Actions")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.ipAddress || "IP"}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.commentCol || (language === 'UA' ? "Коментар" : language === 'RU' ? "Комментарий" : "Comment")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.addedByCol || (language === 'UA' ? "Додав" : language === 'RU' ? "Добавил" : "Added By")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 text-right whitespace-nowrap">{t.actionsCol || (language === 'UA' ? "Дії" : language === 'RU' ? "Действия" : "Actions")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -1285,7 +1285,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
                       <input
                         type="text"
                         value={blockReason}
@@ -1296,7 +1296,7 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                       <button
                         type="submit"
                         disabled={!blockIp.trim()}
-                        className="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-rose-500/20 cursor-pointer"
+                        className="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-rose-500/20 cursor-pointer shrink-0"
                       >
                         {t.blockIpButton || (language === 'UA' ? "Заблокувати IP" : language === 'RU' ? "Заблокировать IP" : "Block IP")}
                       </button>
@@ -1304,14 +1304,14 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
                   </form>
 
                   {/* Blacklist Table */}
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs">
-                    <table className="w-full text-left text-xs text-slate-600 dark:text-slate-400">
+                  <div className="w-full border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto shadow-2xs">
+                    <table className="w-full min-w-[540px] text-left text-xs text-slate-600 dark:text-slate-400">
                       <thead className="bg-slate-50 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
                         <tr>
-                          <th className="px-4 py-3">{t.ipAddress || "IP"}</th>
-                          <th className="px-4 py-3">{t.ipFilterReason || (language === 'UA' ? "Причина" : language === 'RU' ? "Причина" : "Reason")}</th>
-                          <th className="px-4 py-3">{language === 'UA' ? "Діє до" : language === 'RU' ? "Действует до" : "Expires At"}</th>
-                          <th className="px-4 py-3 text-right">{t.actionsCol || (language === 'UA' ? "Дії" : language === 'RU' ? "Действия" : "Actions")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.ipAddress || "IP"}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.ipFilterReason || (language === 'UA' ? "Причина" : language === 'RU' ? "Причина" : "Reason")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{language === 'UA' ? "Діє до" : language === 'RU' ? "Действует до" : "Expires At"}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 text-right whitespace-nowrap">{t.actionsCol || (language === 'UA' ? "Дії" : language === 'RU' ? "Действия" : "Actions")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -1360,14 +1360,14 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
               {/* Sub-tab 3: Failed Attempts */}
               {activeIpSubTab === 'attempts' && (
                 <div className="space-y-4">
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs">
-                    <table className="w-full text-left text-xs text-slate-600 dark:text-slate-400">
+                  <div className="w-full border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto shadow-2xs">
+                    <table className="w-full min-w-[540px] text-left text-xs text-slate-600 dark:text-slate-400">
                       <thead className="bg-slate-50 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
                         <tr>
-                          <th className="px-4 py-3">{t.ipAddress || "IP"}</th>
-                          <th className="px-4 py-3">{t.attemptsCount || (language === 'UA' ? "Кількість спроб" : language === 'RU' ? "Количество попыток" : "Attempt Count")}</th>
-                          <th className="px-4 py-3">{t.attemptedUsernames || (language === 'UA' ? "Спроби під логінами" : language === 'RU' ? "Попытки под логинами" : "Tried Usernames")}</th>
-                          <th className="px-4 py-3 text-right">{t.actionsCol || (language === 'UA' ? "Дії" : language === 'RU' ? "Действия" : "Actions")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.ipAddress || "IP"}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.attemptsCount || (language === 'UA' ? "Кількість спроб" : language === 'RU' ? "Количество попыток" : "Attempt Count")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">{t.attemptedUsernames || (language === 'UA' ? "Спроби під логінами" : language === 'RU' ? "Попытки под логинами" : "Tried Usernames")}</th>
+                          <th className="px-3 sm:px-4 py-2.5 sm:py-3 text-right whitespace-nowrap">{t.actionsCol || (language === 'UA' ? "Дії" : language === 'RU' ? "Действия" : "Actions")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -1414,8 +1414,8 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="shrink-0 flex items-center justify-between px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
-          <span className="text-xs text-slate-400">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+          <span className="text-xs text-slate-400 truncate min-w-0">
             {t.authSystemFooter || (language === 'UA' ? "Система авторизації" : language === 'RU' ? "Система авторизации" : "Auth System")}
           </span>
           <button
@@ -1452,19 +1452,19 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
 
       {/* Active Sessions Modal */}
       {selectedUserForSessions && (
-        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto select-text">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 select-text">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
-              <div className="flex items-center gap-2.5">
-                <span className="relative flex h-2.5 w-2.5">
+        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs p-2 sm:p-4 select-text">
+          <div className="w-full max-w-lg max-h-[90dvh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 select-text">
+            <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                 </span>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                     {language === 'UA' ? "Активні сесії користувача" : language === 'RU' ? "Активные сессии пользователя" : "Active User Sessions"}
                   </h3>
-                  <div className="text-[11px] text-slate-500 font-mono">
+                  <div className="text-[11px] text-slate-500 font-mono truncate">
                     {selectedUserForSessions.name} (@{selectedUserForSessions.username})
                   </div>
                 </div>
@@ -1472,13 +1472,13 @@ export const AccessManagementModal: React.FC<AccessManagementModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedUserForSessions(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-3 max-h-[60vh] overflow-y-auto">
+            <div className="flex-1 min-h-0 p-3.5 sm:p-5 space-y-3 overflow-y-auto overscroll-contain">
               {(!selectedUserForSessions.sessions || selectedUserForSessions.sessions.length === 0) ? (
                 <div className="py-8 text-center text-xs text-slate-400 italic">
                   {language === 'UA' ? "Немає активних сесій" : language === 'RU' ? "Нет активных сессий" : "No active sessions found"}

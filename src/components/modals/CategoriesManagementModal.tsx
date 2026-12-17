@@ -269,7 +269,7 @@ export const CategoriesManagementModal: React.FC<CategoriesManagementModalProps>
 
   return (
     <>
-      <div className="fixed inset-0 z-[140] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[140] flex items-center justify-center p-2 sm:p-4">
         {/* Backdrop */}
         <div 
           className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-xs transition-opacity"
@@ -277,35 +277,35 @@ export const CategoriesManagementModal: React.FC<CategoriesManagementModalProps>
         />
 
         {/* Container */}
-        <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[min(92vh,calc(100vh-1.5rem))] my-auto shrink-0 overflow-hidden text-slate-800 dark:text-slate-100">
+        <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92dvh] my-auto shrink-0 overflow-hidden text-slate-800 dark:text-slate-100">
           
           {/* Header */}
-          <div className="px-5 py-4 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-lg">
+          <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-lg shrink-0">
                 <Layers className="w-5 h-5" />
               </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
                   {language === 'UA' ? 'Категорії карт' : (language === 'RU' ? 'Категории карт' : 'Map Categories')}
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                   {language === 'UA' ? 'Керування ієрархією категорій та доступами груп користувачів' : (language === 'RU' ? 'Управление иерархией категорий и доступами групп пользователей' : 'Manage category hierarchy and user group access permissions')}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {canCreateCategory() && (
                 <button
                   onClick={() => {
                     setCategoryToEdit(null);
                     setIsCategoryModalOpen(true);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg text-xs transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg text-xs transition-colors cursor-pointer"
                 >
-                  <FolderPlus className="w-4 h-4" />
-                  <span>{t.addCategoryBtn || t.addCategory || 'Додати категорію'}</span>
+                  <FolderPlus className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">{t.addCategoryBtn || t.addCategory || 'Додати категорію'}</span>
                 </button>
               )}
               <button 
@@ -318,7 +318,7 @@ export const CategoriesManagementModal: React.FC<CategoriesManagementModalProps>
           </div>
 
           {/* Categories Tree list */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-3">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3">
             {reorderError && (
               <div className="p-2.5 rounded-lg text-xs bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
                 {reorderError}
@@ -347,7 +347,7 @@ export const CategoriesManagementModal: React.FC<CategoriesManagementModalProps>
           </div>
 
           {/* Footer Info */}
-          <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <div className="px-4 sm:px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 shrink-0">
             <Info className="w-4 h-4 text-slate-400 shrink-0" />
             <span>
               {language === 'UA' ? 'Двічі клацніть на категорію для редагування прав доступу або її зміни.' : (language === 'RU' ? 'Дважды кликните по категории для редактирования прав доступа или ее изменения.' : 'Double click on a category to edit its access permissions or rename/parent it.')}

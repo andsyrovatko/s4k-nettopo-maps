@@ -649,18 +649,19 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden my-auto shrink-0 max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col text-slate-800 dark:text-slate-100">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <ImageIcon className="w-5 h-5" />
-            <span>{t.mapBackground || 'Фон карти'}</span>
+      <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden my-auto shrink-0 max-h-[92dvh] flex flex-col text-slate-800 dark:text-slate-100">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <ImageIcon className="w-5 h-5 shrink-0" />
+            <span className="truncate">{t.mapBackground || 'Фон карти'}</span>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
+          <button onClick={onClose} className="shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1 min-h-0 custom-scrollbar">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="p-3.5 sm:p-6 space-y-5 overflow-y-auto overscroll-contain flex-1 min-h-0 custom-scrollbar">
           {/* Type Switcher */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button
@@ -740,7 +741,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
               <Crop className="w-4 h-4 text-indigo-500" />
               <span>{t.aspectRatioLabel || 'Співвідношення сторін карти'}</span>
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {aspectRatios.map((ar) => (
                 <button
                   key={ar.id}
@@ -865,7 +866,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
                   </div>
 
                   {/* Scale & Offset Sliders */}
-                  <div className="grid grid-cols-3 gap-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                     <div>
                       <div className="flex justify-between text-[11px] text-slate-400 mb-1">
                         <span className="flex items-center gap-1"><ZoomIn className="w-3 h-3" /> Масштаб</span>
@@ -945,7 +946,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
 
                   {isRepeatSectionOpen && (
                     <div className="p-3.5 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3.5">
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                             {t.bgRepeatCopiesRight || 'Copies to the Right'} (0–10)
@@ -1003,7 +1004,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
 
                       {repeatDown > 0 && (
                         <div className="p-2.5 rounded-lg border border-indigo-200/70 dark:border-indigo-900/50 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2.5">
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                               <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                                 {t.bgRepeatBottomRowCount || 'Bottom Row Images Count'} (1–{1 + repeatRight})
@@ -1044,7 +1045,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
                             <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                               {t.bgRepeatBottomRowAlign || 'Bottom Row Alignment'}
                             </label>
-                            <div className="grid grid-cols-4 gap-1.5">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                               {([
                                 { id: 'left', label: t.bgRepeatAlignLeft || 'Left' },
                                 { id: 'center', label: t.bgRepeatAlignCenter || 'Center' },
@@ -1497,7 +1498,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
           {bgType === 'leaflet' && (
             <div className="space-y-3">
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">{t.gpsCoordinates}</label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <span className="text-xs text-slate-500 mb-1 block">{t.latitude}</span>
                   <input
@@ -1534,7 +1535,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
               </div>
 
               {!useAutoRadius ? (
-                <div className="grid grid-cols-2 gap-4 p-3 bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-xl">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-xl">
                   <div>
                     <span className="text-xs text-slate-600 dark:text-slate-400 mb-1 block">
                       {t.horizontalSize || 'Horizontal size'}
@@ -1599,8 +1600,9 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({ isOpen, onClos
               {renderAdjustmentSliders()}
             </div>
           )}
+          </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="shrink-0 flex items-center justify-end gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
             <button
               type="button"
               onClick={onClose}

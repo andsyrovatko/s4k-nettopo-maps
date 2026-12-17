@@ -279,8 +279,10 @@ export interface VisualNote {
   text: string;
   x: number;
   y: number;
-  width: number;
-  height: number;
+  width?: number | null;
+  height?: number | null;
+  customSize?: boolean;
+  sizeLocked?: boolean;
   bgColor: string;
   textColor: string;
   fontSize: number;

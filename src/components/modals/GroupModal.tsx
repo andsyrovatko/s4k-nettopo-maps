@@ -294,23 +294,24 @@ export const GroupModal: React.FC<GroupModalProps> = ({ isOpen, onClose, groupTo
 
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <FolderPlus className="w-5 h-5" />
-            <span>{isEdit ? t.edit : t.addGroup}</span>
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 select-text">
+      <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] flex flex-col my-auto shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <FolderPlus className="w-5 h-5 shrink-0" />
+            <span className="truncate">{isEdit ? t.edit : t.addGroup}</span>
           </div>
           <button 
             type="button"
             onClick={onClose} 
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form ref={modalBodyRef} onSubmit={handleSubmit} noValidate className="p-5 sm:p-6 pr-4 sm:pr-5 space-y-4 overflow-y-auto flex-1 scrollbar-thin">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4 scrollbar-thin">
           {error && (
             <div ref={errorBannerRef} className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs sm:text-sm rounded-lg flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -510,7 +511,9 @@ export const GroupModal: React.FC<GroupModalProps> = ({ isOpen, onClose, groupTo
             )}
           </div>
 
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 shrink-0">
+          </div>
+
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
             {confirmDelete ? (
               <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

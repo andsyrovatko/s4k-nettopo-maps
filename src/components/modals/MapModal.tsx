@@ -112,20 +112,20 @@ export const MapModal: React.FC<MapModalProps> = ({ isOpen, onClose, mapToEdit, 
   };
 
   const modalNode = (
-    <div className="fixed inset-0 z-[400] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[min(92vh,calc(100vh-1.5rem))] flex flex-col my-auto shrink-0">
-        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40">
-          <div className="flex items-center gap-2 font-bold text-sm text-indigo-600 dark:text-indigo-400">
-            <Map className="w-5 h-5" />
-            <span>{mapToEdit ? t.edit : t.addMap}</span>
+    <div className="fixed inset-0 z-[400] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4 select-text">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] flex flex-col my-auto shrink-0">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40">
+          <div className="flex items-center gap-2 font-bold text-sm text-indigo-600 dark:text-indigo-400 min-w-0">
+            <Map className="w-5 h-5 shrink-0" />
+            <span className="truncate">{mapToEdit ? t.edit : t.addMap}</span>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer">
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div ref={modalBodyRef} className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-4 custom-scrollbar">
             {error && (
             <div ref={errorBannerRef} className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm rounded-lg">
               {error}
@@ -174,7 +174,7 @@ export const MapModal: React.FC<MapModalProps> = ({ isOpen, onClose, mapToEdit, 
 
           </div>
 
-          <div className="shrink-0 p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+          <div className="shrink-0 px-4 sm:px-5 py-3 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
             {confirmDelete ? (
               <div className="flex items-center justify-between w-full bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">

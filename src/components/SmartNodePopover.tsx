@@ -1,11 +1,13 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsMobile } from '../utils/useIsMobile';
 
 interface SmartNodePopoverProps {
   nodeId: string | null;
   canvasRef: React.RefObject<HTMLDivElement | null>;
   zoom: number;
   pan: { x: number; y: number };
+  onClose?: () => void;
   children: React.ReactNode;
 }
 
@@ -17,8 +19,10 @@ export const SmartNodePopover: React.FC<SmartNodePopoverProps> = ({
   canvasRef,
   zoom,
   pan,
+  onClose,
   children,
 }) => {
+  const { isNarrowMobile } = useIsMobile();
   const popoverRef = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<{
     left: number;
@@ -29,6 +33,7 @@ export const SmartNodePopover: React.FC<SmartNodePopoverProps> = ({
   }>({ left: 0, top: 0, ready: false });
 
   useLayoutEffect(() => {
+    if (isNarrowMobile) return;
     if (!nodeId || !children) {
       setStyle((prev) => (prev.ready ? { ...prev, ready: false } : prev));
       return;
@@ -121,9 +126,35 @@ export const SmartNodePopover: React.FC<SmartNodePopoverProps> = ({
       resizeObserver?.disconnect();
       window.removeEventListener('resize', updatePosition);
     };
-  }, [nodeId, canvasRef, zoom, pan.x, pan.y, children]);
+  }, [nodeId, canvasRef, zoom, pan.x, pan.y, children, isNarrowMobile]);
 
   if (!nodeId || !children || typeof document === 'undefined') return null;
+
+  if (isNarrowMobile) {
+    return createPortal(
+      <>
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose?.();
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-[249] bg-slate-950/40 backdrop-blur-[1px]"
+        />
+        <div
+          ref={popoverRef}
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          className="fixed inset-x-2 bottom-2 z-[250] w-auto max-w-none max-h-[82dvh] flex flex-col rounded-2xl shadow-2xl overflow-hidden select-text cursor-auto"
+        >
+          {children}
+        </div>
+      </>,
+      document.body
+    );
+  }
 
   return createPortal(
     <div
@@ -147,4 +178,3 @@ export const SmartNodePopover: React.FC<SmartNodePopoverProps> = ({
     document.body
   );
 };
-

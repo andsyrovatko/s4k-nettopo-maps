@@ -14,8 +14,11 @@
 html,
 body,
 #root {
-  overflow-x: hidden;
+  height: 100%;
+  width: 100%;
   max-width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {

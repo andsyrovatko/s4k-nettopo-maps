@@ -21,7 +21,7 @@
 # 🌐 English Documentation
 
 > [!IMPORTANT]
-> **Release Candidate (`v1.0.0-rc.2`):** NetTopo Maps is actively used in production environments and is now in **Release Candidate** testing ahead of `v1.0.0`. Configuration keys, database schema details, and experimental UI translations (`PL`, `ES`, `DE`) may still receive final refinements before `v1.0.0`. Always back up `data/` before upgrading.
+> **Release Candidate (`v1.0.0-rc.3`):** NetTopo Maps is actively used in production environments and is now in **Release Candidate** testing ahead of `v1.0.0`. Configuration keys, database schema details, and experimental UI translations (`PL`, `ES`, `DE`) may still receive final refinements before `v1.0.0`. Always back up `data/` before upgrading.
 
 ## 🌟 Overview
 

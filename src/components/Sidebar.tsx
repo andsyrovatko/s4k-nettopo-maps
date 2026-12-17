@@ -875,7 +875,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onCloseMobile, 
         } ${
           isMobile
             ? isOpen
-              ? `fixed inset-y-0 left-0 z-50 shrink-0 shadow-2xl translate-x-0 ${isLandscape ? 'w-[320px]' : 'w-[84vw] max-w-[340px]'}`
+              ? `fixed inset-y-0 left-0 z-50 h-[100dvh] shrink-0 shadow-2xl translate-x-0 ${isLandscape ? 'w-[320px]' : 'w-[84vw] max-w-[340px]'}`
               : 'hidden pointer-events-none'
             : isOpen
             ? 'relative z-40'
@@ -893,7 +893,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onCloseMobile, 
           />
         )}
       {/* Tab Navigation Header */}
-      <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 p-1.5 overflow-x-auto scrollbar-none">
+      <div className="shrink-0 flex items-center gap-1 bg-slate-100 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 p-1.5 overflow-x-auto scrollbar-none">
         <button
           onClick={() => handleSelectTab('maps')}
           className={`flex-1 min-w-0 flex items-center justify-center py-1.5 px-2 rounded-lg text-xs font-semibold gap-1.5 transition-all ${
@@ -926,7 +926,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onCloseMobile, 
       </div>
 
       {/* Tab Contents */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-3">
         {/* TAB 1: Maps with Category Hierarchy */}
         {activeTab === 'maps' && (
           <div className="space-y-2">
@@ -1295,7 +1295,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onCloseMobile, 
               );
             })()}
 
-            <div className="space-y-2 max-h-[calc(100vh-220px)] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[calc(100dvh-220px)] overflow-y-auto overscroll-contain pr-1">
               {categoryGroups.map(({ key, label, devices: list }) => {
                 const q = searchQuery.trim().toLowerCase();
                 const isSearching = q.length > 0;
@@ -1627,7 +1627,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onCloseMobile, 
               </div>
             </div>
 
-            <div className="space-y-1 max-h-[calc(100vh-200px)] overflow-y-auto">
+            <div className="space-y-1 max-h-[calc(100dvh-200px)] overflow-y-auto overscroll-contain">
               {userList.map((usr) => (
                 <div
                   key={usr.id}

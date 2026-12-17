@@ -366,8 +366,6 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
         y: Math.round(nt.y),
         text: nt.text,
         color: nt.color || 'yellow',
-        width: Math.round(nt.width || 220),
-        height: Math.round(nt.height || 60),
         fontSize: '12px',
         textAlign: 'center' as const
       }));
@@ -447,24 +445,24 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
 
   const content = (
     <div className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-none">
-      <div className="w-full max-w-7xl max-h-[min(94vh,calc(100vh-1rem))] h-[88vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 transition-all animate-in fade-in zoom-in-95 duration-200">
+      <div className="w-full max-w-7xl max-h-[92dvh] h-[92dvh] sm:h-[88dvh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 transition-all animate-in fade-in zoom-in-95 duration-200">
         
         {/* Modal Header */}
-        <div className="shrink-0 flex items-center justify-between px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 rounded-xl">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 rounded-xl shrink-0">
               <ImageIcon className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">
                   {language === 'UA' ? "Імпорт карти The Dude із зображення" : language === 'RU' ? "Импорт карты The Dude с изображения" : "The Dude Map Import from Image"}
                 </h3>
-                <span className="text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="shrink-0 text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
                   {language === 'UA' ? "Тестова функція" : language === 'RU' ? "Тестовая функция" : "Experimental"}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 {language === 'UA'
                   ? "Автоматичне оптичне розпізнавання комутаторів, нотаток, зв'язків та портів без додавання фону"
                   : language === 'RU'
@@ -475,14 +473,14 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-4">
           
           {/* Top Form Fields: Name & Category */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-950/40 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
@@ -575,7 +573,7 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
 
           {/* Main 2-Column Section */}
           {!isAnalyzing && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-[calc(100%-110px)] min-h-[380px]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-[calc(100%-110px)] lg:min-h-[380px]">
               
               {/* Left Column: Image Preview */}
               <div className="lg:col-span-5 flex flex-col bg-slate-50 dark:bg-slate-950/50 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -1378,7 +1376,7 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="shrink-0 flex items-center justify-between px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
           <button
             type="button"
             onClick={onClose}
@@ -1388,7 +1386,7 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
             {t.cancel || 'Скасувати'}
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             {hasUnconfirmedNodes && nodes.length > 0 && (
               <div className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-xl font-medium animate-pulse">
                 <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -1464,15 +1462,15 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
           : devices.slice(0, 10);
 
         return (
-          <div className="fixed inset-0 z-[600] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in select-none">
-            <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden text-slate-800 dark:text-slate-100">
+          <div className="fixed inset-0 z-[600] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-2 sm:p-4 animate-fade-in select-none">
+            <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden text-slate-800 dark:text-slate-100">
               
               {/* Header */}
-              <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+              <div className="shrink-0 flex items-center justify-between gap-2 p-3.5 sm:p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
                 <div className="flex items-center gap-2 min-w-0">
                   <Server className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                   <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                       {t.linkToSwitch || (language === 'UA' ? "Прив'язка до комутатора" : "Link to switch")}
                     </h3>
                     <p className="text-[11px] text-slate-500 truncate">
@@ -1484,14 +1482,14 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActivePickerNodeIdx(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  className="shrink-0 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Search Bar */}
-              <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30">
+              <div className="shrink-0 p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30">
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -1506,7 +1504,7 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
               </div>
 
               {/* Options Body */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-3 divide-y divide-slate-100 dark:divide-slate-800/60">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-3 divide-y divide-slate-100 dark:divide-slate-800/60">
                 
                 {/* 1. Unlink / New Host Option */}
                 <div>
@@ -1637,7 +1635,7 @@ export const ImageMapImportModal: React.FC<ImageMapImportModalProps> = ({
               </div>
 
               {/* Footer */}
-              <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex justify-end">
+              <div className="shrink-0 p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setActivePickerNodeIdx(null)}

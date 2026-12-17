@@ -223,20 +223,20 @@ export const ImportChoiceModal: React.FC<ImportChoiceModalProps> = ({
   };
 
   const content = (
-    <div className="fixed inset-0 z-[320] flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs p-4 overflow-y-auto select-none">
-      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 flex flex-col my-auto transition-all animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[320] flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-none">
+      <div className="w-full max-w-2xl max-h-[92dvh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 flex flex-col my-auto transition-all animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0">
               <Upload className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 truncate">
                 {language === 'UA' ? "Імпорт карти мережі" : language === 'RU' ? "Импорт карты сети" : "Network Map Import"}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
                 {language === 'UA' 
                   ? "Оберіть спосіб імпорту: файл структури JSON або розпізнавання карти The Dude із зображення"
                   : language === 'RU'
@@ -247,14 +247,14 @@ export const ImportChoiceModal: React.FC<ImportChoiceModalProps> = ({
           </div>
           <button
             onClick={handleClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-6 space-y-5 sm:space-y-6">
           {selectedMode === 'choice' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               
@@ -406,7 +406,7 @@ export const ImportChoiceModal: React.FC<ImportChoiceModalProps> = ({
                   </div>
 
                   {/* Summary badges */}
-                  <div className="grid grid-cols-3 gap-2 py-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-1">
                     <div className="flex items-center gap-2 p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
                       <Server className="w-4 h-4 text-indigo-500" />
                       <div>
@@ -483,7 +483,7 @@ export const ImportChoiceModal: React.FC<ImportChoiceModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shrink-0">
           <button
             type="button"
             onClick={handleClose}

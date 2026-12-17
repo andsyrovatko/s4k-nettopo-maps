@@ -338,29 +338,29 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, l
       role="dialog"
       aria-modal="true"
       aria-labelledby="whats-new-modal-title"
-      className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-xl max-h-[min(88vh,calc(100vh-2rem))] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 my-auto">
+      <div className="w-full max-w-xl max-h-[92dvh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 my-auto">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 id="whats-new-modal-title" className="font-bold text-sm text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 id="whats-new-modal-title" className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
                   {titleText}
                 </h3>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-indigo-600 dark:text-indigo-300 font-semibold">
+                <span className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-indigo-600 dark:text-indigo-300 font-semibold">
                   {VERSION}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{branding.appName}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{branding.appName}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {hasMultipleReleases && (
               <button
                 type="button"
@@ -383,7 +383,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, l
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-1">
+        <div className="p-3.5 sm:p-5 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-1">
           {loading ? (
             <div className="flex items-center justify-center py-12 gap-2 text-indigo-600 dark:text-indigo-400 text-xs">
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -400,7 +400,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, l
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 shrink-0">
+        <div className="flex items-center justify-end px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 shrink-0">
           <button
             type="button"
             onClick={onClose}

@@ -401,19 +401,19 @@ export const ReadmeModal: React.FC<ReadmeModalProps> = ({ isOpen, onClose, langu
       onClick={onClose}
     >
       <div
-        className="w-[95vw] sm:w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden my-auto shrink-0 max-h-[90vh] flex flex-col text-slate-800 dark:text-slate-100"
+        className="w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden my-auto shrink-0 max-h-[92dvh] flex flex-col text-slate-800 dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 shrink-0 gap-3 flex-wrap">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                 {t.projectDocumentation || 'Project Documentation (README)'}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{branding.appName} • {fileName}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">{branding.appName} • {fileName}</p>
             </div>
           </div>
 
@@ -464,7 +464,7 @@ export const ReadmeModal: React.FC<ReadmeModalProps> = ({ isOpen, onClose, langu
           </div>
         </div>
 
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-6 py-4 custom-scrollbar">
+        <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 custom-scrollbar">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 text-slate-500 dark:text-slate-400 gap-2">
               <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />

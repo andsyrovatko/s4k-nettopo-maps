@@ -257,25 +257,25 @@ export const IpManagementModal: React.FC<IpManagementModalProps> = ({ isOpen, on
   };
 
   return (
-    <div className="fixed inset-0 z-[400] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto animate-fade-in select-text">
-      <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[min(92vh,calc(100vh-1.5rem))] my-auto shrink-0 overflow-hidden text-slate-800 dark:text-slate-100">
+    <div className="fixed inset-0 z-[400] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 animate-fade-in select-text">
+      <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92dvh] my-auto shrink-0 overflow-hidden text-slate-800 dark:text-slate-100">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <Lock className="w-5 h-5" />
-            <span>{t.ipManagementTitle || 'Керування IP-адресами'}</span>
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <Lock className="w-5 h-5 shrink-0" />
+            <span className="truncate">{t.ipManagementTitle || 'Керування IP-адресами'}</span>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex px-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/30 shrink-0 gap-1 pt-2">
+        <div className="flex px-3 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/30 shrink-0 gap-1 pt-2 overflow-x-auto whitespace-nowrap">
           <button
             onClick={() => { setActiveTab('blacklist'); setError(''); setSuccess(''); }}
-            className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition-all border-b-2 ${
+            className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold rounded-t-lg transition-all border-b-2 ${
               activeTab === 'blacklist'
                 ? 'text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-900/40'
                 : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-700 dark:hover:text-slate-200'
@@ -285,7 +285,7 @@ export const IpManagementModal: React.FC<IpManagementModalProps> = ({ isOpen, on
           </button>
           <button
             onClick={() => { setActiveTab('whitelist'); setError(''); setSuccess(''); }}
-            className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition-all border-b-2 ${
+            className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold rounded-t-lg transition-all border-b-2 ${
               activeTab === 'whitelist'
                 ? 'text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-900/40'
                 : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-700 dark:hover:text-slate-200'
@@ -295,7 +295,7 @@ export const IpManagementModal: React.FC<IpManagementModalProps> = ({ isOpen, on
           </button>
           <button
             onClick={() => { setActiveTab('attempts'); setError(''); setSuccess(''); }}
-            className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition-all border-b-2 ${
+            className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold rounded-t-lg transition-all border-b-2 ${
               activeTab === 'attempts'
                 ? 'text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-900/40'
                 : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-700 dark:hover:text-slate-200'
@@ -306,7 +306,7 @@ export const IpManagementModal: React.FC<IpManagementModalProps> = ({ isOpen, on
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4">
           
           {/* Status Alerts */}
           {error && (
@@ -676,7 +676,7 @@ export const IpManagementModal: React.FC<IpManagementModalProps> = ({ isOpen, on
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+        <div className="flex items-center justify-end px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
           <button
             onClick={onClose}
             className="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 shadow-sm"

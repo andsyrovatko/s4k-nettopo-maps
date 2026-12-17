@@ -182,33 +182,33 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
   const isAuthTab = activeFile === 'auth.log';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-5xl h-[85vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-2 sm:p-4">
+      <div className="w-full max-w-5xl h-[92dvh] sm:h-[85dvh] max-h-[92dvh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl border border-indigo-500/20">
+        <div className="flex items-center justify-between gap-2 p-3 sm:p-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="p-2 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl border border-indigo-500/20 shrink-0">
               <Terminal className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">{t.logs || 'Logs'}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">{t.logs || 'Logs'}</h2>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
                 {t.logsSubtitle || "Системні події, пінги, аудит безпеки та синхронізації"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => {
                 fetchLogFiles();
                 fetchLogEntries(activeFile, true);
               }}
               disabled={refreshing}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-indigo-500 dark:text-indigo-400' : ''}`} />
-              <span>{t.refresh}</span>
+              <span className="hidden sm:inline">{t.refresh}</span>
             </button>
             <button onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer">
               <X className="w-5 h-5" />
@@ -217,9 +217,9 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Filter Toolbar */}
-        <div className="p-4 bg-slate-50/50 dark:bg-slate-950/20 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row gap-3 items-center justify-between shrink-0">
+        <div className="p-3 sm:p-4 bg-slate-50/50 dark:bg-slate-950/20 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row gap-2.5 sm:gap-3 items-stretch md:items-center justify-between shrink-0">
           {/* Dynamic Log File Tabs (single compact scrollable row) */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-lg border border-slate-200 dark:border-slate-850 text-xs overflow-x-auto whitespace-nowrap max-w-full min-w-0">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-lg border border-slate-200 dark:border-slate-850 text-xs overflow-x-auto whitespace-nowrap w-full md:w-auto max-w-full min-w-0">
             {logFiles.map((file) => {
               const isSelected = activeFile === file.filename;
               const label = getTabLabel(file);
@@ -259,7 +259,7 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Log Entries Content */}
-        <div className="flex-1 overflow-y-auto p-4 font-mono text-xs bg-white dark:bg-slate-900">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 font-mono text-xs bg-white dark:bg-slate-900">
           {isInitialTabLoading ? (
             <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-2">
               <RefreshCw className="w-6 h-6 animate-spin text-indigo-500" />
@@ -276,11 +276,11 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                    <th className="py-2.5 px-3 font-semibold">{t.logColDateTime || "Дата / Час"}</th>
-                    <th className="py-2.5 px-3 font-semibold">{t.logColLogin || "Логін"}</th>
-                    <th className="py-2.5 px-3 font-semibold">{t.logColIpAddress || "IP-адреса"}</th>
-                    <th className="py-2.5 px-3 font-semibold">{t.logColEventReason || "Подія / Причина"}</th>
-                    <th className="py-2.5 px-3 font-semibold">{t.logColSessionDuration || "Термін сесії"}</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.logColDateTime || "Дата / Час"}</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.logColLogin || "Логін"}</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.logColIpAddress || "IP-адреса"}</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.logColEventReason || "Подія / Причина"}</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.logColSessionDuration || "Термін сесії"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -353,7 +353,7 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Footer */}
-        <div className="p-3 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 flex items-center justify-between shrink-0">
+        <div className="px-3 sm:px-4 py-2.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-1 shrink-0">
           <span>
             {t.showingEntries || 'Showing'} {visibleLogs.length} / {filteredLogs.length} ({activeFile})
           </span>

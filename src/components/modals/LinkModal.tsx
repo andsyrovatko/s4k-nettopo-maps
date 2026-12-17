@@ -234,25 +234,25 @@ export const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, nodes, li
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/80 p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-[95vw] sm:w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[90vh] flex flex-col my-auto shrink-0">
-        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <Network className="w-5 h-5" />
-            <span>{linkToEdit ? t.edit : t.addLink}</span>
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 max-h-[92dvh] flex flex-col my-auto shrink-0">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <Network className="w-5 h-5 shrink-0" />
+            <span className="truncate">{linkToEdit ? t.edit : t.addLink}</span>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
+          <button onClick={onClose} className="shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div ref={modalBodyRef} className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+          <div ref={modalBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-6 space-y-4 custom-scrollbar">
             {error && (
               <div ref={errorBannerRef} className="p-3 rounded-lg text-xs bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
                 {error}
               </div>
             )}
-            <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2 sm:items-end">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t.sourceFrom}</label>
               <select
@@ -372,7 +372,7 @@ export const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, nodes, li
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-[1fr_34px_1fr] gap-2 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_34px_1fr] gap-2 items-stretch sm:items-start">
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   {isPowerLink ? (t.powerSourceOutput || 'Source Output (e.g. 12V, 220V)') : t.fromPort}
@@ -466,7 +466,7 @@ export const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, nodes, li
           )}
 
           {!isPowerLink && !isWireless && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t.speed}</label>
                 <select

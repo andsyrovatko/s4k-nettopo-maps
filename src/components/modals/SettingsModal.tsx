@@ -339,19 +339,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-text">
-      <div className="w-full max-w-2xl max-h-[min(92vh,calc(100vh-1.5rem))] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 select-text">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
-          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400">
-            <Settings className="w-5 h-5" />
-            <span>{t.settings}</span>
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/30 dark:bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 select-text">
+      <div className="w-full max-w-2xl max-h-[92dvh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 my-auto shrink-0 select-text">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+          <div className="flex items-center gap-2 font-semibold text-indigo-600 dark:text-indigo-400 min-w-0">
+            <Settings className="w-5 h-5 shrink-0" />
+            <span className="truncate">{t.settings}</span>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div ref={modalBodyRef} className="p-6 space-y-6 overflow-y-auto flex-1 scrollbar-thin">
+        <div ref={modalBodyRef} className="p-3 sm:p-6 space-y-5 sm:space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0 scrollbar-thin">
           {msg && (
             <div
               ref={errorBannerRef}
@@ -371,7 +371,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <Activity className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>{t.pingSettings}</span>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">{t.pingIntervalSec}</label>
                 <input
@@ -397,7 +397,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 />
               </div>
 
-              <div className="col-span-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1" title={t.portPollingIntervalHint}>
                   {t.portPollingIntervalMinutes || "Час забору портів з Zabbix (хв)"}
                 </label>
@@ -450,7 +450,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{t.syncSource}</label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   disabled={!isSuperAdmin}
@@ -482,7 +482,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
 
             {syncSource === 'remote' ? (
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">{t.protocol}</label>
                   <select
@@ -553,7 +553,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 172.20.21.21 mikrotik-hap-h1`}</pre>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-1">
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">{t.cronInterval}</label>
                 <input
@@ -590,7 +590,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <span>{t.equipmentCategoryRegexFilters}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">GPON Regex</label>
                 <input
@@ -737,7 +737,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <div className="space-y-2.5">
                   {customCategories.map((cat, idx) => (
                     <div key={cat.id} className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2">
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
                           <label className="block text-[10px] text-slate-500 dark:text-slate-400">{t.categoryLabelUA}</label>
                           <input
@@ -1078,7 +1078,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   />
                 </div>
                 {telegramNotificationsEnabled && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
                         {t.telegramBotTokenLabel || "Telegram Bot Token"}
@@ -1121,7 +1121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             />
           )}
         </div>
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
+        <div className="flex items-center justify-end gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0">
           <button
             type="button"
             onClick={onClose}

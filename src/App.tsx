@@ -9,6 +9,11 @@ import { Map, Loader2 } from 'lucide-react';
 import { DemoBanner } from './components/DemoBanner';
 import { getTranslation } from './i18n';
 import { checkIsMobileViewport } from './utils/useIsMobile';
+import {
+  CanvasElementsThemeMode,
+  getCanvasElementsThemeStorageKey,
+  resolveInitialCanvasElementsTheme,
+} from './utils/canvasTheme';
 import { Device } from './types';
 
 const MainLayout: React.FC = () => {
@@ -16,6 +21,28 @@ const MainLayout: React.FC = () => {
   const t = getTranslation(language);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => !checkIsMobileViewport());
   const batchAddDevicesRef = useRef<((devs: Device[]) => void) | null>(null);
+  const [canvasElementsTheme, setCanvasElementsTheme] = useState<CanvasElementsThemeMode>(() =>
+    activeMap ? resolveInitialCanvasElementsTheme(user?.id, activeMap) : 'auto'
+  );
+
+  useEffect(() => {
+    if (activeMap) {
+      setCanvasElementsTheme(resolveInitialCanvasElementsTheme(user?.id, activeMap));
+    } else {
+      setCanvasElementsTheme('auto');
+    }
+  }, [user?.id, activeMap?.id]);
+
+  const handleCanvasElementsThemeChange = (mode: CanvasElementsThemeMode) => {
+    setCanvasElementsTheme(mode);
+    if (activeMap && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(getCanvasElementsThemeStorageKey(user?.id, activeMap.id), mode);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
 
   useEffect(() => {
     if (!user?.id) return;
@@ -87,7 +114,7 @@ const MainLayout: React.FC = () => {
     const hasSavedToken = typeof localStorage !== 'undefined' && !!localStorage.getItem('nettopo_token');
     if (hasSavedToken) {
       return (
-        <div className="min-h-screen w-full bg-[#0f172a] flex flex-col items-center justify-center text-slate-400 gap-3">
+        <div className="h-[100dvh] w-full overflow-hidden bg-[#0f172a] flex flex-col items-center justify-center text-slate-400 gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
           <span className="text-xs font-mono">{branding.appName ? `Loading ${branding.appName}...` : 'Loading...'}</span>
         </div>
@@ -101,7 +128,7 @@ const MainLayout: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full bg-[#0f172a] flex flex-col items-center justify-center text-slate-400 gap-3">
+      <div className="h-[100dvh] w-full overflow-hidden bg-[#0f172a] flex flex-col items-center justify-center text-slate-400 gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
         <span className="text-xs font-mono">{branding.appName ? `Loading ${branding.appName}...` : 'Loading...'}</span>
       </div>
@@ -109,7 +136,7 @@ const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="h-screen h-[100dvh] max-h-screen max-h-[100dvh] w-full flex flex-col bg-slate-100 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 overflow-hidden font-sans">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-slate-100 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 font-sans">
       {demoMode && (
         <DemoBanner
           text={t.demoModeBanner || 'Live Demo Mode — Sandbox environment. Changes are saved locally for this session only.'}
@@ -120,14 +147,16 @@ const MainLayout: React.FC = () => {
       <Header
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setSidebarOpenPersisted(prev => !prev)}
+        canvasElementsTheme={canvasElementsTheme}
+        onCanvasElementsThemeChange={handleCanvasElementsThemeChange}
       />
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 min-h-0 flex overflow-hidden relative">
         <Sidebar
           isOpen={isSidebarOpen}
           onCloseMobile={() => setIsSidebarOpen(false)}
           onBatchAddDevices={(devs) => batchAddDevicesRef.current?.(devs)}
         />
-        <main className="flex-1 flex flex-col bg-slate-100 dark:bg-slate-900 relative min-w-0">
+        <main className="flex-1 min-h-0 flex flex-col bg-slate-100 dark:bg-slate-900 relative min-w-0 overflow-hidden">
           {activeMap ? (() => {
             const isGlobalMapAdmin = Boolean(user && ['SUPER_ADMIN', 'ADMIN', 'MAPS_ADMIN'].includes(user.role));
             const canEditCurrentMap = isGlobalMapAdmin || Boolean(
@@ -140,6 +169,8 @@ const MainLayout: React.FC = () => {
               <NetworkMapCanvas
                 map={activeMap}
                 canEdit={canEditCurrentMap}
+                canvasElementsTheme={canvasElementsTheme}
+                onCanvasElementsThemeChange={handleCanvasElementsThemeChange}
                 onUpdateMap={(updatedMap) => {
                   updateLocalMap(updatedMap);
                 }}
