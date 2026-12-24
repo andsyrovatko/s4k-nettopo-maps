@@ -743,6 +743,7 @@ export const enTranslations = {
   zabbixDisabledNotice: "Zabbix port monitoring is disabled until ZABBIX_URL and ZABBIX_TOKEN are configured in .env.",
   zabbixCachedDataBadge: "Zabbix disabled — showing cached data",
   copyAllInfo: "Copy all info",
+  copyHostAndIp: 'Copy "Hostname (IP)"',
   copy: "Copy",
   copied: "Copied!",
   tooltipInheritedFromParentGroup: "Automatically inherited from parent group (cannot be unselected separately)",

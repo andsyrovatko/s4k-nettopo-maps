@@ -743,6 +743,7 @@ export const uaTranslations = {
   zabbixDisabledNotice: "Моніторинг портів Zabbix вимкнено, доки в .env не налаштовано ZABBIX_URL та ZABBIX_TOKEN.",
   zabbixCachedDataBadge: "Zabbix вимкнено — показані кешовані дані",
   copyAllInfo: "Копіювати всю інформацію",
+  copyHostAndIp: "Копіювати «Hostname (IP)»",
   copy: "Копіювати",
   copied: "Скопійовано!",
   tooltipInheritedFromParentGroup: "Автоматично успадковано від материнської групи (не можна зняти окремо)",

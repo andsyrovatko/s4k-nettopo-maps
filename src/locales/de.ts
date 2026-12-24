@@ -743,6 +743,7 @@ export const deTranslations = {
   zabbixDisabledNotice: "Die Zabbix-Portüberwachung ist deaktiviert, bis ZABBIX_URL und ZABBIX_TOKEN in .env konfiguriert sind.",
   zabbixCachedDataBadge: "Zabbix deaktiviert — zwischengespeicherte Daten",
   copyAllInfo: "Alle Infos kopieren",
+  copyHostAndIp: "„Hostname (IP)“ kopieren",
   copy: "Kopieren",
   copied: "Kopiert!",
   tooltipInheritedFromParentGroup: "Automatisch von übergeordneter Gruppe geerbt (kann nicht einzeln abgewählt werden)",

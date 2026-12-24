@@ -743,6 +743,7 @@ export const ruTranslations = {
   zabbixDisabledNotice: "Мониторинг портов Zabbix отключён, пока в .env не настроены ZABBIX_URL и ZABBIX_TOKEN.",
   zabbixCachedDataBadge: "Zabbix отключён — показаны кэшированные данные",
   copyAllInfo: "Копировать всю информацию",
+  copyHostAndIp: "Копировать «Hostname (IP)»",
   copy: "Копировать",
   copied: "Скопировано!",
   tooltipInheritedFromParentGroup: "Автоматически унаследовано от родительской группы (нельзя снять отдельно)",

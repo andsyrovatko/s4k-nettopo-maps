@@ -5593,22 +5593,28 @@ export const NetworkMapCanvas: React.FC<NetworkMapCanvasProps> = ({
                         <button
                           type="button"
                           onClick={(e) => {
-                            const allInfo = [
-                              `Host: ${displayName}`,
-                              devInfo.ip ? `IP: ${devInfo.ip}` : '',
-                              devInfo.notes ? `Notes: ${devInfo.notes}` : '',
-                              !node.disablePing && devInfo.pingMs !== undefined ? `Ping: ${devInfo.pingMs}ms` : '',
-                              nodePingHistory.length > 0 ? `Recent Logs:\n` + nodePingHistory.map(l => `${new Date(l.timestamp).toLocaleTimeString()} - ${l.message}`).join('\n') : ''
-                            ].filter(Boolean).join('\n');
-                            handleCopy(allInfo, `all_${node.id}`, e);
+                            const ip = devInfo.ip?.trim();
+                            const copyText = ip ? `${displayName} (${ip})` : displayName;
+                            handleCopy(copyText, `all_${node.id}`, e);
                           }}
-                          title={t.copyAllInfo || "Копіювати всю інформацію"}
-                          className="text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          title={t.copyHostAndIp || 'Copy "Hostname (IP)"'}
+                          aria-label={t.copyHostAndIp || 'Copy "Hostname (IP)"'}
+                          className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                            copiedField === `all_${node.id}`
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-slate-100/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:bg-indigo-50/70 dark:hover:bg-indigo-500/10'
+                          }`}
                         >
                           {copiedField === `all_${node.id}` ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-500" />
+                            <>
+                              <Check className="w-3 h-3 text-emerald-500 shrink-0" />
+                              <span className="hidden sm:inline">{t.copied || 'Copied!'}</span>
+                            </>
                           ) : (
-                            <Copy className="w-3.5 h-3.5" />
+                            <>
+                              <Copy className="w-3 h-3 shrink-0" />
+                              <span className="hidden sm:inline">Host (IP)</span>
+                            </>
                           )}
                         </button>
 

@@ -1,5 +1,12 @@
 # NetTopo Maps — Changelog
 
+## v1.0.0 — 2026-12-22
+
+### Stable v1.0.0 Release & Ticket-Ready Device Popover Copy (`Hostname (IP)`)
+- [IMPROVEMENT] **Single-Line Ticket-Ready Copy Format in Device Popover (`NetworkMapCanvas.tsx`, `src/locales/*`)**: Replaced the verbose multi-line copy output (`Host: ...\nIP: ...\nPing: ...`) in the device popover header with a compact single-line `${hostname} (${ip})` format (falling back to `${hostname}` when no IP address is assigned), making it immediately ready to paste into incident tickets and chat messages while preserving the full customer details copy action in Customer popovers.
+- [IMPROVEMENT] **Self-Explanatory `Host (IP)` Copy Pill & All-Locale Tooltips (`NetworkMapCanvas.tsx`, `src/locales/*`)**: Restyled the top-right device popover copy button as a compact pill showing the copy icon alongside a concise `Host (IP)` label on desktop (`>= 640px`, `hidden sm:inline`) and icon-only on mobile (`< 640px`), added localized `copyHostAndIp` tooltips explaining the exact format across all six locales (`EN`, `UA`, `RU`, `PL`, `DE`, `ES`), and kept the brief emerald checkmark / `"Copied!"` confirmation state on click.
+- [IMPROVEMENT] **Stable Release `v1.0.0` (`src/version.ts`, `package.json`, `package-lock.json`, `README.md`, `README_UK.md`)**: Promoted NetTopo Maps from `v1.0.0-rc.3` to the first stable **`v1.0.0`** release across application version metadata, lockfile, badges, and documentation.
+
 ## v1.0.0-rc.3 — 2026-12-16
 
 ### Map Notes Auto-Sizing, Resizing, Size Locking, Overflow Tooltip, Mobile Read-Only View & Note Edit Modal Polish
