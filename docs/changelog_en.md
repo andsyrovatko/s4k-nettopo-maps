@@ -1,5 +1,11 @@
 # NetTopo Maps — Changelog
 
+## v1.0.1 — 2026-12-28
+
+### Security Maintenance Update (`vite` `6.4.6`)
+- [SECURITY] **Upgrade `vite` to `6.4.6` (`package.json`, `package-lock.json`)**: Updated `vite` in `devDependencies` from `^6.2.3` to `^6.4.6` (locked at `6.4.6`) to resolve the critical dev-server remote code execution (RCE) advisory affecting `vite < 6.4.6` when the development server is exposed to the network. Production Docker runtime deployments are unaffected because `devDependencies` are pruned (`npm prune --omit=dev`) during the multi-stage build.
+- [IMPROVEMENT] **Patch Release `v1.0.1` (`src/version.ts`, `package.json`, `package-lock.json`, `README.md`, `README_UK.md`)**: Bumped version from `v1.0.0` to `v1.0.1` across application metadata, lockfile, badges, and documentation.
+
 ## v1.0.0 — 2026-12-22
 
 ### Stable v1.0.0 Release & Ticket-Ready Device Popover Copy (`Hostname (IP)`)

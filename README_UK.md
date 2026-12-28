@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![NetTopo Maps Platform](https://img.shields.io/badge/NetTopo%20Maps-v1.0.0-3b82f6?style=for-the-badge&logo=diagram-next&logoColor=white)
+![NetTopo Maps Platform](https://img.shields.io/badge/NetTopo%20Maps-v1.0.1-3b82f6?style=for-the-badge&logo=diagram-next&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-20+-22c55e?style=for-the-badge&logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=black)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ed?style=for-the-badge&logo=docker&logoColor=white)
@@ -21,7 +21,7 @@
 # 🇺🇦 Документація українською.
 
 > [!NOTE]
-> **Стабільний реліз (`v1.0.0`):** NetTopo Maps `v1.0.0` готовий до промислової експлуатації з постійним сховищем SQLite, автоматичним WAL-безпечним резервним копіюванням, розмежуванням доступу по категоріях (RBAC) та адаптивним мобільним інтерфейсом. Завжди робіть резервну копію `data/` перед оновленням.
+> **Стабільний реліз (`v1.0.1`):** NetTopo Maps `v1.0.1` готовий до промислової експлуатації з постійним сховищем SQLite, автоматичним WAL-безпечним резервним копіюванням, розмежуванням доступу по категоріях (RBAC) та адаптивним мобільним інтерфейсом. Завжди робіть резервну копію `data/` перед оновленням.
 
 ## 🌟 Огляд
 
